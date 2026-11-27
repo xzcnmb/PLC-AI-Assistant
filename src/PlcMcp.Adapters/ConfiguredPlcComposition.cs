@@ -36,7 +36,7 @@ public static class ConfiguredPlcComposition
     {
         if (configuration.SchemaVersion != 1 || configuration.Targets is null || configuration.Targets.Count is < 1 or > 32)
             throw new ArgumentException("Configuration schemaVersion must be 1 with 1 to 32 explicit targets.");
-        IPlcProtocolAdapter[] adapters = [new S7ReadAdapter(), new FinsTcpAdapter(), new SlmpAdapter(), new ModbusTcpAdapter(), new InovanceModbusTcpAdapter(), new KeyenceAclTcpAdapter(), new KeyenceHostLinkTcpAdapter()];
+        IPlcProtocolAdapter[] adapters = [new S7ReadAdapter(), new FinsTcpAdapter(), new SlmpAdapter(), new ModbusTcpAdapter(), new InovanceModbusTcpAdapter(), new KeyenceAclTcpAdapter(), new KeyenceHostLinkTcpAdapter(), new OpcUaReadAdapter()];
         var profiles = new List<TargetProfile>();
         var manifests = new Dictionary<string, IReadOnlyList<TagDefinition>>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in configuration.Targets)
@@ -56,6 +56,10 @@ public static class ConfiguredPlcComposition
                 throw new ArgumentException("FINS unit must be 0..255.");
             if (ep.Transport == TransportKind.Slmp && ep.Unit is not (null or 0))
                 throw new ArgumentException("SLMP only supports local station 0.");
+            if (ep.EndpointUrl is not null && ep.Transport != TransportKind.OpcUa)
+                throw new ArgumentException("endpointUrl is only supported for OPC UA targets.");
+            if (ep.Transport == TransportKind.OpcUa)
+                OpcUaReadAdapter.ResolveEndpointUrl(ep);
             // Several adapters can share a transport (ModbusTcp is served by the generic and
             // the Inovance profile; KvCommTcp serves both ACL and HostLink).
             var adapter = SelectAdapter(adapters, ep.Transport, entry.Vendor, ep.Port);
@@ -87,6 +91,7 @@ public static class ConfiguredPlcComposition
                             KeyenceAclTcpAdapter.ParseAddress(tag);
                         break;
                     case TransportKind.KvHostLinkTcp: KeyenceHostLinkTcpAdapter.ParseAddress(tag); break;
+                    case TransportKind.OpcUa: OpcUaReadAdapter.ParseNodeId(tag); break;
                     case TransportKind.Fins: FinsTcpAdapter.BuildRead(1, 2, 0, 1, tag); break;
                     case TransportKind.Slmp: SlmpAdapter.BuildRead(tag); break;
                 }
@@ -119,7 +124,7 @@ public static class ConfiguredPlcComposition
         }
         return candidates.FirstOrDefault(a => a.Vendor == vendor)
             ?? candidates.FirstOrDefault(a => a.Vendor == PlcVendor.Generic)
-            ?? throw new NotSupportedException($"Transport '{transport}' has no installed read adapter. OPC UA/CIP remain planned capabilities.");
+            ?? throw new NotSupportedException($"Transport '{transport}' has no installed read adapter. EtherNet-IP/CIP, ADS and Mewtocol remain planned capabilities.");
     }
 }
 

@@ -12,8 +12,14 @@ profiles/local*.json
 .tools/
 .env
 .env.*
+.mcp.json
 *.pfx
 *.pem
 *.key
 *.obj
 data/
+__pycache__/
+*.pyc
+*.log
+.artifacts/
+/tests/PlcMcp.Tests/binRelease/

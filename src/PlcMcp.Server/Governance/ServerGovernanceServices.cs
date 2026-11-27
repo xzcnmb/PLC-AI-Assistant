@@ -61,7 +61,8 @@ public sealed class ServerGovernanceServices
     /// non-null together with <see cref="AutoShopBridge"/>. By default only
     /// simulation targets on 127.0.0.0/8 hosts are writable; physical targets
     /// require <see cref="AllowPhysicalWrite"/> (--autoshop-allow-physical-write,
-    /// default OFF).
+    /// default OFF) AND a consumed external approval binding. With no verifier
+    /// injected, non-loopback writes fail closed before any socket is opened.
     /// </summary>
     public AutoShopWriteRegisterService? AutoShopWriteRegister { get; }
 
@@ -111,7 +112,8 @@ public sealed class ServerGovernanceServices
         bool allowPhysicalWrite = false,
         bool allowPhysicalDownload = false,
         PlcMcp.Engineering.Workers.Keyence.KeyenceDeployOptions? keyenceDeployOptions = null,
-        IKvDeployRunner? kvDeployRunner = null)
+        IKvDeployRunner? kvDeployRunner = null,
+        AutoShopWriteRegisterOptions? autoShopWriteRegisterOptions = null)
     {
         var root = Path.GetFullPath(dataRoot);
         DataRoot = root;
@@ -175,7 +177,8 @@ if (codesysConfig is not null)
                 Path.Combine(root, "autoshop-inject"),
                 autoShopInjectOptions);
             AutoShopWriteRegister = new AutoShopWriteRegisterService(
-                Path.Combine(root, "autoshop-write", "autoshop-write-register.log"));
+                Path.Combine(root, "autoshop-write", "autoshop-write-register.log"),
+                autoShopWriteRegisterOptions);
             AllowPhysicalWrite = allowPhysicalWrite;
             AllowPhysicalDownload = allowPhysicalDownload;
         }
@@ -261,10 +264,12 @@ if (codesysConfig is not null)
             "keyence_st_deploy", keyenceDeployReady ? CapabilityStatus.Experimental : CapabilityStatus.Unsupported,
             keyenceDeployReady ? "plc_keyence_deploy_program chains ST -> MNM generation with the gated PowerShell deployment script (KV STUDIO import/variable registration/compile/save, five-gate report). Local IDE automation only, never a PLC connection; offline contract tests only - live KV STUDIO behaviour is unverified on this host unless separately calibrated."
                 : "KV deploy not enabled; pass --keyence-deploy to opt in. An installed KV STUDIO alone never proves license, project compatibility or deployment support."));
+        var autoShopWriteReady = AutoShopWriteRegister is not null && autoShopReady;
         capabilities.Add(new CapabilityDescriptor(
-            "autoshop_write_register", CapabilityStatus.Experimental,
-            autoShopReady ? "plc_autoshop_write_register writes FC5/FC6 Modbus TCP frames to a configured Inovance target with readback; by default ONLY simulation targets on 127.0.0.0/8 hosts are writable (local H5U simulator); physical targets require --autoshop-allow-physical-write (default OFF) plus operator approval. Mapping table is an unverified documentation default."
-                : "AutoShop bridge not enabled; pass --autoshop-bridge to opt in."));
+            "autoshop_write_register", autoShopWriteReady ? CapabilityStatus.Experimental : CapabilityStatus.Unsupported,
+            autoShopWriteReady
+                ? "plc_autoshop_write_register writes FC5/FC6 Modbus TCP frames to a configured Inovance target with readback; by default ONLY simulation targets on 127.0.0.0/8 hosts are writable (local H5U simulator). Non-loopback writes require --autoshop-allow-physical-write and a consumed external approval binding; the shipped CLI has no external verifier configured, so non-loopback calls fail closed. Mapping table is an unverified documentation default."
+                : "AutoShop write tool is not enabled for this target; pass --autoshop-bridge and use an Inovance target to register the loopback simulator capability."));
         return await Task.FromResult(new CapabilityReport(
             target.Id,
             "capability-report-v1",

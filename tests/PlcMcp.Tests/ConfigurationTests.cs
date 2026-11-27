@@ -21,6 +21,22 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
+    public void OpcUaExampleConfiguration_LoadsAsReadOnlyBrowseableTarget()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "profiles", "opcua.example.json");
+        Assert.True(File.Exists(path), $"Missing example configuration: {path}");
+
+        var host = ConfiguredPlcComposition.Load(path);
+        var target = Assert.Single(host.Service.ListTargets());
+
+        Assert.Equal(PlcVendor.Generic, target.Vendor);
+        Assert.Equal(TransportKind.OpcUa, target.Endpoint.Transport);
+        Assert.True(target.Endpoint.OpcUaUseSecurity);
+        Assert.Equal("physical-readonly", target.PolicyId);
+        Assert.All(host.Service.ListTags(target.Id), tag => Assert.False(tag.CanWrite));
+    }
+
+    [Fact]
     public void PhysicalConfiguration_RejectsWritableTagAndBadEndpointFields()
     {
         var target = new ConfiguredTarget("bad", PlcVendor.Inovance, "H5U",

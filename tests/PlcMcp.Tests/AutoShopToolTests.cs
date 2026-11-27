@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PlcMcp.Adapters;
+using PlcMcp.Contracts.Models;
 using PlcMcp.Engineering.Workers.AutoShop;
 using PlcMcp.Server.Governance;
 using PlcMcp.Server.Mcp;
@@ -31,6 +32,22 @@ public sealed class AutoShopToolTests
             Assert.DoesNotContain(router.ToolDescriptors, x => x.Name is
                 "plc_autoshop_compile" or "plc_autoshop_download" or
                 "plc_autoshop_generate_project" or "plc_autoshop_monitor_window");
+        }
+        finally { Cleanup(root); }
+    }
+
+    [Fact]
+    public async Task CapabilityReport_AutoShopWriteIsUnsupportedWhenBridgeIsNotEnabled()
+    {
+        var root = NewDataRoot();
+        try
+        {
+            var governance = new ServerGovernanceServices(root);
+            var target = DefaultPlcComposition.Create().Service.GetTarget("sim-inovance");
+            var report = await governance.GetCapabilityReportAsync(target);
+
+            Assert.Equal(CapabilityStatus.Unsupported,
+                report.Capabilities.Single(x => x.Name == "autoshop_write_register").Status);
         }
         finally { Cleanup(root); }
     }

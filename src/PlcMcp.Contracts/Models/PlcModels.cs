@@ -10,7 +10,14 @@ public enum PlcVendor
     Mitsubishi,
     Inovance,
     Keyence,
-    Generic
+    Generic,
+    Codesys,
+    Rockwell,
+    Beckhoff,
+    Schneider,
+    Delta,
+    Panasonic,
+    Wago
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -37,7 +44,9 @@ public enum TransportKind
     KvHostLinkTcp,
     OpcUa,
     EtherNetIp,
-    Simulation
+    Simulation,
+    Ads,
+    MewtocolTcp
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -94,7 +103,9 @@ public sealed record EndpointProfile(
     int? Rack = null,
     int? Slot = null,
     int? Unit = null,
-    int TimeoutMs = 3000);
+    int TimeoutMs = 3000,
+    string? EndpointUrl = null,
+    bool OpcUaUseSecurity = true);
 
 public sealed record CapabilityDescriptor(
     string Name,

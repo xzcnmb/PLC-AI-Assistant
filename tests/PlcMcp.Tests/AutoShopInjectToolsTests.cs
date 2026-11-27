@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -8,6 +9,7 @@ using PlcMcp.Contracts.Models;
 using PlcMcp.Engineering.Workers.AutoShop;
 using PlcMcp.Engineering.Workers.AutoShop.InjectBridge;
 using PlcMcp.Engineering.Workers.AutoShop.ProjectFormat;
+using PlcMcp.Runtime.Governance;
 using PlcMcp.Server.Governance;
 using PlcMcp.Server.Mcp;
 
@@ -1179,6 +1181,59 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         return new AutoShopWriteRegisterService(Path.Combine(stateDir, "write.log"), options);
     }
 
+    /// <summary>
+    /// Test-only external approval: RSA public-key verifier + fake IdP attestation callback +
+    /// in-memory replay consumer. Private key never leaves this helper; production code has
+    /// no fake provider. The binding signs the exact operation digest the service recomputes.
+    /// </summary>
+    private static (ApprovalBindingVerifier Verifier, ApprovalBinding Binding) NewExternalApproval(
+        TargetProfile target, string address, object? value, string approvalId = "appr-autoshop-1")
+    {
+        using RSA signing = RSA.Create(2048);
+        var publicParameters = signing.ExportParameters(includePrivateParameters: false);
+        RSA verification = RSA.Create();
+        verification.ImportParameters(publicParameters); // public-only; never disposed while verifier is alive
+        var publicKeyVerifier = new RsaPublicKeySignatureVerifier("rsa-autoshop-test", verification);
+        var attestation = new ExternalHumanAttestationValidator("TestCorpIdP", binding =>
+            binding.Metadata is not null &&
+            binding.Metadata.TryGetValue("idp_token", out string? token) && token == "fake-idp-token" &&
+            binding.Metadata.TryGetValue("is_human", out string? human) && human == "true" &&
+            string.Equals(binding.ApprovedBy, "alice@example.com", StringComparison.OrdinalIgnoreCase)
+                ? (true, null)
+                : (false, "fake IdP rejected attestation"));
+        var verifier = new ApprovalBindingVerifier(
+            publicKeyVerifier: publicKeyVerifier,
+            attestationValidator: attestation,
+            replayConsumer: new InMemoryApprovalReplayConsumer());
+
+        var now = DateTimeOffset.UtcNow;
+        var unsigned = new ApprovalBinding(
+            ApprovalId: approvalId,
+            TargetId: target.Id,
+            ActionKind: AutoShopWriteRegisterService.ApprovalActionKind,
+            ProjectHash: AutoShopWriteRegisterService.ComputeOperationDigest(target, address, value),
+            ApprovedBy: "alice@example.com",
+            IssuedAt: now.AddMinutes(-1),
+            ExpiresAt: now.AddMinutes(10),
+            Signature: string.Empty,
+            Reason: "offline test approval",
+            Metadata: new Dictionary<string, string>
+            {
+                ["idp_token"] = "fake-idp-token",
+                ["is_human"] = "true",
+                ["issuer"] = "https://fake-idp.example.internal",
+                ["claims"] = "role=safety_officer"
+            });
+        byte[] payload = Encoding.UTF8.GetBytes(ApprovalBindingVerifier.ComputeCanonicalBindingPayload(unsigned));
+        byte[] signature = signing.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        return (verifier, unsigned with { Signature = Convert.ToHexString(signature) });
+    }
+
+    private static TargetProfile RouterPhysicalTarget() =>
+        new("plc-inovance-router", PlcVendor.Inovance, "H5U", null, null,
+            new("192.0.2.50", 502, TransportKind.ModbusTcp, Unit: 1, TimeoutMs: 3000),
+            [TransportKind.ModbusTcp], null, new([]), "physical-readonly");
+
     [Fact]
     public async Task WriteRegister_LoopbackSimulationTarget_SucceedsWithReadback()
     {
@@ -1219,22 +1274,130 @@ public sealed class AutoShopInjectToolsTests : IDisposable
     }
 
     [Fact]
-    public async Task WriteRegister_PhysicalTarget_SwitchOn_WritesThroughFakeServer()
+    public async Task WriteRegister_PhysicalTarget_SwitchOn_WithoutApproval_FailsClosed()
     {
-        // The physical gate only opens with --autoshop-allow-physical-write; the
-        // transport here is an in-memory fake, so zero physical action happens.
-        string stateDir = NewTempDir("wrphysok");
+        // Switch ON is no longer sufficient: a non-loopback write needs a consumed
+        // external approval binding. No transport may be created.
+        string stateDir = NewTempDir("wrphysnoappr");
+        int transports = 0;
         var server = new FakeModbusServer();
+        (ApprovalBindingVerifier verifier, _) = NewExternalApproval(PhysicalTarget(), "D100", 1234);
         var service = NewWriteService(new AutoShopWriteRegisterOptions
         {
-            TransportFactory = (_, _) => Task.FromResult<Stream>(server.Duplex())
+            TransportFactory = (_, _) => { transports++; return Task.FromResult<Stream>(server.Duplex()); },
+            ApprovalVerifier = verifier
         }, stateDir);
 
         var report = await service.WriteAsync(PhysicalTarget(), "D100", 1234, allowPhysicalWrite: true);
 
+        Assert.False(report.Success);
+        Assert.Contains("approvalBinding", report.Message, StringComparison.Ordinal);
+        Assert.Equal(0, transports);
+    }
+
+    [Fact]
+    public async Task WriteRegister_NonLoopback_WithBindingButNoVerifier_FailsClosed()
+    {
+        string stateDir = NewTempDir("wrnoverifier");
+        int transports = 0;
+        var server = new FakeModbusServer();
+        (_, ApprovalBinding binding) = NewExternalApproval(PhysicalTarget(), "D100", 1234);
+        var service = NewWriteService(new AutoShopWriteRegisterOptions
+        {
+            TransportFactory = (_, _) => { transports++; return Task.FromResult<Stream>(server.Duplex()); }
+        }, stateDir);
+
+        var report = await service.WriteAsync(PhysicalTarget(), "D100", 1234, allowPhysicalWrite: true, approval: binding);
+
+        Assert.False(report.Success);
+        Assert.Contains("No external approval verifier", report.Message, StringComparison.Ordinal);
+        Assert.Equal(0, transports);
+    }
+
+    [Fact]
+    public async Task WriteRegister_PhysicalTarget_SwitchOn_WithExternalApproval_WritesThroughFakeServer()
+    {
+        // The physical gate only opens with --autoshop-allow-physical-write AND a consumed
+        // external approval; the transport here is an in-memory fake, so zero physical action happens.
+        string stateDir = NewTempDir("wrphysok");
+        var server = new FakeModbusServer();
+        (ApprovalBindingVerifier verifier, ApprovalBinding binding) = NewExternalApproval(PhysicalTarget(), "D100", 1234);
+        var service = NewWriteService(new AutoShopWriteRegisterOptions
+        {
+            TransportFactory = (_, _) => Task.FromResult<Stream>(server.Duplex()),
+            ApprovalVerifier = verifier
+        }, stateDir);
+
+        var report = await service.WriteAsync(PhysicalTarget(), "D100", 1234, allowPhysicalWrite: true, approval: binding);
+
         Assert.True(report.Success, report.Message);
         Assert.True(report.PhysicalWriteAllowed);
         Assert.Equal((ushort)1234, Assert.IsType<ushort>(report.ReadBackValue));
+        Assert.Contains("External approval consumed", report.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WriteRegister_PhysicalTarget_ApprovalReplay_FailsClosed()
+    {
+        string stateDir = NewTempDir("wrreplay");
+        int transports = 0;
+        var server = new FakeModbusServer();
+        (ApprovalBindingVerifier verifier, ApprovalBinding binding) = NewExternalApproval(PhysicalTarget(), "D100", 1234);
+        var service = NewWriteService(new AutoShopWriteRegisterOptions
+        {
+            TransportFactory = (_, _) => { transports++; return Task.FromResult<Stream>(server.Duplex()); },
+            ApprovalVerifier = verifier
+        }, stateDir);
+
+        var first = await service.WriteAsync(PhysicalTarget(), "D100", 1234, allowPhysicalWrite: true, approval: binding);
+        var replay = await service.WriteAsync(PhysicalTarget(), "D100", 1234, allowPhysicalWrite: true, approval: binding);
+
+        Assert.True(first.Success, first.Message);
+        Assert.False(replay.Success);
+        Assert.Contains("already been consumed or replay was detected", replay.Message, StringComparison.Ordinal);
+        Assert.Equal(2, transports); // the replay never touched the wire
+    }
+
+    [Fact]
+    public async Task WriteRegister_PhysicalTarget_WrongSignature_FailsClosed()
+    {
+        string stateDir = NewTempDir("wrbadsig");
+        int transports = 0;
+        var server = new FakeModbusServer();
+        (ApprovalBindingVerifier verifier, ApprovalBinding binding) = NewExternalApproval(PhysicalTarget(), "D100", 1234);
+        var tampered = binding with { Signature = Convert.ToHexString(new byte[256]) };
+        var service = NewWriteService(new AutoShopWriteRegisterOptions
+        {
+            TransportFactory = (_, _) => { transports++; return Task.FromResult<Stream>(server.Duplex()); },
+            ApprovalVerifier = verifier
+        }, stateDir);
+
+        var report = await service.WriteAsync(PhysicalTarget(), "D100", 1234, allowPhysicalWrite: true, approval: tampered);
+
+        Assert.False(report.Success);
+        Assert.Contains("signature", report.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, transports);
+    }
+
+    [Fact]
+    public async Task WriteRegister_PhysicalTarget_WrongOperationDigest_FailsClosed()
+    {
+        string stateDir = NewTempDir("wrwrongdigest");
+        int transports = 0;
+        var server = new FakeModbusServer();
+        (ApprovalBindingVerifier verifier, ApprovalBinding binding) = NewExternalApproval(PhysicalTarget(), "D100", 1234);
+        var service = NewWriteService(new AutoShopWriteRegisterOptions
+        {
+            TransportFactory = (_, _) => { transports++; return Task.FromResult<Stream>(server.Duplex()); },
+            ApprovalVerifier = verifier
+        }, stateDir);
+
+        // Approval was signed for D100; D101 changes the operation digest and must not consume it.
+        var report = await service.WriteAsync(PhysicalTarget(), "D101", 1234, allowPhysicalWrite: true, approval: binding);
+
+        Assert.False(report.Success);
+        Assert.Contains("project hash mismatch", report.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, transports);
     }
 
     [Fact]
@@ -1308,6 +1471,15 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         Assert.Null(AutoShopWriteRegisterService.ClassifyTarget(SimulatorTarget(), "10.0.0.5", allowPhysicalWrite: true));
         Assert.NotNull(AutoShopWriteRegisterService.ClassifyTarget(PhysicalTarget(), "192.168.1.10", allowPhysicalWrite: false));
         Assert.Null(AutoShopWriteRegisterService.ClassifyTarget(PhysicalTarget(), "192.168.1.10", allowPhysicalWrite: true));
+
+        // A physical endpoint bound to loopback (for example an SSH tunnel) is still
+        // physical: loopback alone must never bypass the operator switch.
+        var physicalLoopback = PhysicalTarget() with
+        {
+            Endpoint = new("127.0.0.1", 502, TransportKind.ModbusTcp, Unit: 1, TimeoutMs: 3000)
+        };
+        Assert.NotNull(AutoShopWriteRegisterService.ClassifyTarget(physicalLoopback, "127.0.0.1", allowPhysicalWrite: false));
+        Assert.Null(AutoShopWriteRegisterService.ClassifyTarget(physicalLoopback, "127.0.0.1", allowPhysicalWrite: true));
     }
 
     // ---------------------------------------------------------------
@@ -1675,6 +1847,66 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         var badAction = await CallToolJson(router, "plc_autoshop_run_stop", """{"action":"dance"}""");
         Assert.False(badAction.GetProperty("success").GetBoolean());
         Assert.Contains("must be 'run' or 'stop'", badAction.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RouterWriteRegister_SchemaAndNonLoopbackApprovalFlow_UsesFakes()
+    {
+        string root = NewTempDir("wrrouter");
+        TargetProfile target = RouterPhysicalTarget();
+        var host = ConfiguredPlcComposition.Create(new PlcConfiguration(1,
+        [
+            new ConfiguredTarget(target.Id, target.Vendor, target.Family, target.Endpoint,
+                [new TagDefinition("D100", "D100", PlcDataType.UInt16)], target.Model, target.Firmware, "offline router test")
+        ]));
+        (ApprovalBindingVerifier verifier, ApprovalBinding binding) =
+            NewExternalApproval(target, "D100", 1234, "appr-router-1");
+        int transports = 0;
+        var server = new FakeModbusServer();
+        var services = new ServerGovernanceServices(root, null, new AutoShopBridgeConfig(),
+            allowPhysicalWrite: true,
+            autoShopWriteRegisterOptions: new AutoShopWriteRegisterOptions
+            {
+                TransportFactory = (_, _) => { transports++; return Task.FromResult<Stream>(server.Duplex()); },
+                ApprovalVerifier = verifier
+            });
+        var router = new McpToolRouter(host, services);
+
+        var descriptor = Assert.Single(router.ToolDescriptors, x => x.Name == "plc_autoshop_write_register");
+        Assert.Contains("approvalBinding", descriptor.Description, StringComparison.Ordinal);
+        using (JsonDocument schema = JsonDocument.Parse(JsonSerializer.Serialize(descriptor.InputSchema)))
+        {
+            JsonElement approvalSchema = schema.RootElement.GetProperty("properties").GetProperty("approvalBinding");
+            Assert.Equal("object", approvalSchema.GetProperty("type").GetString());
+            Assert.True(approvalSchema.GetProperty("properties").TryGetProperty("projectHash", out _));
+            string[] required = schema.RootElement.GetProperty("required").EnumerateArray()
+                .Select(x => x.GetString()!).ToArray();
+            Assert.DoesNotContain("approvalBinding", required); // loopback compatibility
+        }
+
+        string baseArgs = "{\"targetId\":\"plc-inovance-router\",\"address\":\"D100\",\"value\":1234";
+        JsonElement noApproval = await CallToolJson(router, "plc_autoshop_write_register", baseArgs + "}");
+        Assert.False(noApproval.GetProperty("success").GetBoolean());
+        Assert.Contains("approvalBinding", noApproval.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(0, transports);
+
+        string badShape = await CallToolError(router, "plc_autoshop_write_register",
+            baseArgs + ",\"approvalBinding\":123}");
+        Assert.Contains("approvalBinding", badShape, StringComparison.Ordinal);
+        Assert.Equal(0, transports);
+
+        string approvalJson = JsonSerializer.Serialize(binding, JsonRpc.SerializerOptions);
+        string withApproval = baseArgs + ",\"approvalBinding\":" + approvalJson + "}";
+        var report = await CallToolJson(router, "plc_autoshop_write_register", withApproval);
+        Assert.True(report.GetProperty("success").GetBoolean(), report.GetProperty("message").GetString());
+        Assert.Contains("External approval consumed", report.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(1234, report.GetProperty("readBackValue").GetInt32());
+        Assert.Equal(2, transports);
+
+        var replay = await CallToolJson(router, "plc_autoshop_write_register", withApproval);
+        Assert.False(replay.GetProperty("success").GetBoolean());
+        Assert.Contains("already been consumed or replay was detected", replay.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(2, transports);
     }
 
     // ---------------------------------------------------------------

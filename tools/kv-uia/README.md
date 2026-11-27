@@ -46,9 +46,8 @@ cd tools\kv-uia
 dotnet build -c Release
 ```
 
-UIAutomationClient / UIAutomationTypes 两个引用解析自 GAC
-(`%WINDIR%\Microsoft.NET\assembly\GAC_MSIL\...`),因此只能在装了 .NET Framework 4.8
-的 Windows 桌面上构建/运行,产物为 `kv-uia.exe`。二进制产物不入库。
+本工程为独立工具工程(未纳入 `PlcMcp.slnx`),GitHub Actions CI 在 `windows-latest` 上使用 VS MSBuild 构建(`msbuild tools/kv-uia/kv-uia.csproj -restore -p:Configuration=Release`)。UIAutomationClient / UIAutomationTypes 两个引用解析自 GAC
+(`%WINDIR%\Microsoft.NET\assembly\GAC_MSIL\...`),且需要 .NET Framework 4.8 targeting pack,因此只能在装有 .NET Framework 4.8 及对应开发包/VS MSBuild 的 Windows 环境下构建与运行(不支持 Linux/macOS runner),产物为 `kv-uia.exe`。二进制产物不入库。
 
 ## 应用场景
 

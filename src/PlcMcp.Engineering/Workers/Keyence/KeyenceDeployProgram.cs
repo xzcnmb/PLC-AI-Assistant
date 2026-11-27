@@ -29,7 +29,13 @@ namespace PlcMcp.Engineering.Workers.Keyence;
 //   powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\scripts\kv_studio_deploy.ps1
 //     -ProjectDir <abs .kpr dir> -MnmPath <abs .mnm> -ModuleName <name>
 //     [-VariablesTsv <abs tsv>] [-KvsExe <path>] [-KvUia <path>]
-//     [-WaitCompileSeconds <int>] [-OutDir <abs dir>] [-DryRun]
+//     [-WaitCompileSeconds <int>] [-OutDir <abs dir>] [-DryRun] [-AllowKvs]
+//   -AllowKvs is appended by this class ONLY when the request is a real run
+//   (dryRun=false) AND the caller explicitly set allowKvs=true; a real run without
+//   that authorization is rejected here before the script ever spawns. The script
+//   echoes the mode it actually ran in (kv-deploy-result.json "dryRun"); a mismatch
+//   with the request (e.g. a fake/downgraded script reporting dryRun=true for a real
+//   request) forces Passed=false - a dry run can never be reported as a deploy PASS.
 //   exit codes: 0 ok, 1 args, 2 environment, 3 start/bind, 10 import FAIL,
 //               20 variables FAIL, 30 compile NG, 40 persist FAIL, 50 timeout, other fatal;
 //   <OutDir>\kv-deploy-result.json carries gates/compile/importDetail/persist/messages;
@@ -98,6 +104,14 @@ public sealed record KeyenceDeployRequest
 
     /// <summary>Dry run: the script exercises discovery paths but performs no IDE action.</summary>
     public bool DryRun { get; init; }
+
+    /// <summary>
+    /// Explicit authorization for the REAL deployment (default false). A request with
+    /// dryRun=false and AllowKvs=false is rejected before the deployment script runs -
+    /// nothing touches KV STUDIO and the report never passes. Only an authorized real
+    /// run forwards -AllowKvs to the script.
+    /// </summary>
+    public bool AllowKvs { get; init; }
 
     /// <summary>Deployment script; default: scripts\kv_studio_deploy.ps1 found upward from the app base.</summary>
     public string? ScriptPath { get; init; }
@@ -606,6 +620,22 @@ public sealed class KeyenceDeployProgram
 
         stages["mnm"] = "PASS";
 
+        // ---- Authorization gate: a real run (dryRun=false) must be explicitly allowed ----
+        // Rejected before the script spawns, before KV STUDIO is touched: gates 2-5 stay
+        // undetermined (never PASS/SKIP-passed) and the report is an honest "not executed".
+        if (!request.DryRun && !request.AllowKvs)
+        {
+            messages.Add("部署未执行: dryRun=false 但 allowKvs=false (默认). KV STUDIO 未被触碰; " +
+                         "传 allowKvs=true 授权真实部署, 或传 dryRun=true 做仅校验的干跑.");
+            return BuildReport(
+                false, stages, projectDir, moduleName, outDir, mnmPath,
+                null, errors, messages, warnings,
+                fatalError: "KV_DEPLOY_NOT_AUTHORIZED: dryRun=false requires allowKvs=true; " +
+                            "the request was rejected before the deployment script ran (nothing executed).",
+                exitCode: null,
+                detail: new { gate = "authorization", executed = false });
+        }
+
         // ---- Environment prechecks before spawning anything ----
         string scriptPath = KeyenceDeployRequest.NormalizeAbsolute(
             request.ScriptPath ?? FindDefaultScriptPath() ?? Path.Combine(AppContext.BaseDirectory, DefaultScriptRelativePath),
@@ -743,6 +773,42 @@ public sealed class KeyenceDeployProgram
             fatalError ??= "KV_DEPLOY_NO_EXIT_CODE: the script process ended but no exit code was observable.";
         }
 
+        // ---- dryRun echo cross-check: the script result must match the requested mode ----
+        // A script that downgraded (or faked) a real run echoes dryRun=true; a script that
+        // mutated the IDE during a dry-run request echoes dryRun=false. Either way the gate
+        // verdicts do not describe the requested run: PASS claims are downgraded to FAIL and
+        // the report can never pass.
+        bool? echoedDryRun = result?.DryRun;
+        bool dryRunEchoMissing = !echoedDryRun.HasValue;
+        bool dryRunEchoMismatch = echoedDryRun.HasValue && echoedDryRun.Value != request.DryRun;
+        if (dryRunEchoMissing || dryRunEchoMismatch)
+        {
+            string echoFailure;
+            if (dryRunEchoMissing)
+            {
+                echoFailure = "KV_DEPLOY_DRYRUN_UNVERIFIED: kv-deploy-result.json must include a boolean dryRun echo; " +
+                              "stdout gate summaries alone cannot prove which execution mode ran.";
+            }
+            else
+            {
+                string direction = echoedDryRun!.Value
+                    ? "the script did NOT perform the real deployment (silently downgraded to dry-run or faked); this is not a deploy success"
+                    : "the script reports a real IDE run although dryRun was requested";
+                echoFailure = $"KV_DEPLOY_DRYRUN_MISMATCH: request dryRun={request.DryRun} but kv-deploy-result.json echoes " +
+                              $"dryRun={echoedDryRun.Value.ToString().ToLowerInvariant()} - {direction}.";
+            }
+
+            fatalError ??= echoFailure;
+            messages.Add(echoFailure);
+            foreach (string gate in ScriptGates)
+            {
+                if (stages[gate] == "PASS")
+                {
+                    stages[gate] = "FAIL";
+                }
+            }
+        }
+
         // ---- Compile detail (gate 4 evidence) ----
         KeyenceCompileSummary? compile = null;
         if (result?.Compile is { } scriptCompile)
@@ -814,6 +880,8 @@ public sealed class KeyenceDeployProgram
         bool passed = exitCode == 0
                       && !run.TimedOut
                       && fatalError is null
+                      && !dryRunEchoMissing
+                      && !dryRunEchoMismatch
                       && allGatesDecided
                       && stages["import"] is "PASS" or "SKIP"
                       && stages["variables"] is "PASS" or "SKIP"
@@ -956,6 +1024,13 @@ public sealed class KeyenceDeployProgram
         if (request.DryRun)
         {
             arguments.Add("-DryRun");
+        }
+
+        // Real operation only: -AllowKvs is forwarded exclusively for an authorized real run
+        // (a dry run never needs it and must never carry it).
+        if (request.AllowKvs && !request.DryRun)
+        {
+            arguments.Add("-AllowKvs");
         }
 
         return arguments;

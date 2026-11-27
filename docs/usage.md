@@ -2,7 +2,7 @@
 
 ## 1. 运行环境要求
 
-- .NET 8 SDK（当前项目使用 .NET 8 目标框架开发）
+- .NET 10 SDK（或 `.NET 9.0.200+`，用于识别 `PlcMcp.slnx` 解决方案格式；`.NET 8 SDK` 不支持 `.slnx`）与 .NET 8 运行时（用于直接运行 `net8.0` 目标程序与测试；缺少 .NET 8 运行时时可设置 `DOTNET_ROLL_FORWARD=Major`）
 - Windows 10/11 x64 环境
 - 编码支持：UTF-8 终端输入与输出
 
@@ -11,19 +11,19 @@
 在项目根目录构建解决方案：
 
 ```cmd
-dotnet build D:\PLCMCP\PlcMcp.slnx -c Release
+dotnet build PlcMcp.slnx -c Release
 ```
 
 运行全部测试（包含适配器契约、模拟状态机、安全策略与 MCP 协议测试）：
 
 ```cmd
-dotnet test D:\PLCMCP\PlcMcp.slnx -c Release
+dotnet test PlcMcp.slnx -c Release
 ```
 
-启动 MCP 服务（采用默认配置，仅加载 4 个模拟目标）：
+启动 MCP 服务（采用默认配置，加载 Siemens、Omron、Mitsubishi、Inovance、Keyence 五个模拟目标）：
 
 ```cmd
-dotnet D:\PLCMCP\src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll
+dotnet src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll
 ```
 
 ## 3. 只读配置模式
@@ -31,13 +31,28 @@ dotnet D:\PLCMCP\src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll
 若要连接真实物理设备，需通过 `--config` 指定只读配置文件，示例如下：
 
 ```cmd
-dotnet D:\PLCMCP\src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll --config D:\PLCMCP\profiles\readonly.example.json
+dotnet src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll --config profiles\readonly.example.json
 ```
 
 在只读配置模式下：
 - 所有物理目标的 `canWrite` 属性必须显式设置为 `false`；
 - 写操作工具 `plc_plan_write` 与 `plc_apply_write` 将不会在工具列表中注册；
 - 目标发生连接失败时，将诚实返回错误信息，绝不会静默回退至模拟目标。
+
+当前可用传输：`S7Comm`、`Fins`、`Slmp`、`ModbusTcp`、`KvHostLinkTcp`/`KvCommTcp`（Keyence 8501/8500）、`ModbusTcp`（Inovance 显式映射）、`OpcUa`。OPC UA 目标填 `transport: "OpcUa"`（默认端口 4840），标签 `nativeAddress` 填 NodeId；匿名只读会话、每批独立会话，服务器证书必须已在本机信任库（PKI 根默认 `%LOCALAPPDATA%\PlcMcp\opcua-pki`，可用 `PLCMCP_OPCUA_PKI_ROOT` 重定向），未知证书以 `OPCUA_CERTIFICATE_UNTRUSTED` 失败而非自动降级；不支持写、订阅与用户名/证书身份认证会话（endpoint 安全为默认要求，浏览与读取流程见第 3.1 节）。分品牌状态见[品牌覆盖路线图](plc-vendor-coverage-roadmap.md)。
+
+### 3.1 OPC UA 浏览与读取工作流（`plc_opcua_browse`）
+
+只读示例配置：[profiles/opcua.example.json](../profiles/opcua.example.json)。其中 `host`、`endpointUrl` 与全部 NodeId 均为文档保留占位值，未经现场验证。完整链路分四步：
+
+1. **配置 endpoint**：`transport: "OpcUa"`（默认端口 4840）。可选 `endpointUrl` 填绝对 `opc.tcp://` URI 并保留路径后缀（网关常见 `/UA/Server` 形态），此时 `host`/`port` 仍须填写用于校验与端口规范化。`opcUaUseSecurity` 默认 `true`，即默认要求安全 endpoint；服务端只解析到未加密 endpoint 时直接失败，不会降级。
+2. **在线浏览**：调用 `plc_opcua_browse` 并传入 OPC UA 目标的 `targetId`。起点 `nodeId` 可选，默认 `i=85`（ObjectsFolder）；`maxDepth` 默认 1、上限 4，`maxNodes` 默认 100、上限 500，越界取值直接报错（不会被静默夹紧）。返回的每个节点行含 NodeId、父节点、BrowseName、DisplayName、NodeClass、相对层级与 DataType（变量节点给出内置类型名，目录节点为空），并以 `truncated` 标记如实说明节点预算是否用尽。结果只含**结构信息**：不读取 Value，不执行 Method。模拟目标与非 `OpcUa` 目标在建立会话前就被拒绝。
+3. **写入标签表**：把选定变量原样填进 `tags[].nativeAddress`（`ns=N;i=<数值>` 与 `ns=N;s=<字符串>` 两种 NodeId 写法都接受），`dataType` 按浏览到的 DataType 取 `Bool`/`Int16`/`UInt16`/`Int32`/`UInt32`/`Real`/`Double`/`String` 之一；物理目标 `canWrite` 必须为 `false`。
+4. **读取 Value**：调用 `plc_read_tags`（每批最多 128 个标签，每批独立会话）；短窗口连续采样用 `plc_monitor_window`。`plc_browse_symbols` 只读取配置清单里的标签，在线节点发现必须走 `plc_opcua_browse`。
+
+身份与信任：会话使用**匿名**身份（不支持用户名或证书用户身份）；服务器证书必须**预先**加入本机受信库，未知证书以 `OPCUA_CERTIFICATE_UNTRUSTED` 失败，绝不自动信任或自动降级。Browse 与读值是两件事：浏览成功不代表变量可读，反之亦然。
+
+状态：OPC UA 只读链仅在本地 OPC Foundation 测试服务器（同 SDK 版本的内存回环 endpoint）通过，无真机台架，能力状态 `Experimental`；写与订阅 `Unsupported`。参考 [OPCFoundation/UA-.NETStandard](https://github.com/OPCFoundation/UA-.NETStandard)。
 
 ## 4. 目标与变量定义
 
@@ -48,7 +63,7 @@ dotnet D:\PLCMCP\src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll --config
 
 针对模拟目标，写入流程分为两阶段：
 1. `plc_plan_write`：规划写入意图，校验数据类型与量程，计算当前目标状态哈希，生成一次性消费凭证 `approvalToken`。
-2. `plc_apply_write`：消费凭证，比对状态哈希防止并发漂移，若通过则写入模拟存储。
+2. `plc_apply_write`：消费凭证，比对状态哈希防止并发漂移，若通过则逐项写入模拟存储（不保证整批原子提交或自动回滚）。
 
 ## 6. 在线采样窗口 (`plc_monitor_window`)
 
@@ -74,7 +89,7 @@ HMI 组态输入是厂商中立 JSON manifest，文件必须放在已配置的 `
 本机已验证 CODESYS Development System 3.5.22.30 / SP22 Patch 3 的真实启动方式。CODESYS 的旧命令行解析器要求使用保留引号的 raw command line，不能用 .NET `ArgumentList` 代替：
 
 ```text
-CODESYS.exe --noUI --noConsole --skipProjectRecovery --skipUnlicensedPlugins --profile="CODESYS V3.5 SP22 Patch 3" --runscript="D:\PLC-AI-Assistant\scripts\codesys_worker.py"
+CODESYS.exe --noUI --noConsole --skipProjectRecovery --skipUnlicensedPlugins --profile="CODESYS V3.5 SP22 Patch 3" --runscript="<path-to-repo>\scripts\codesys_worker.py"
 ```
 
 `codesys_worker.py` 在 CODESYS IronPython 2.7 ScriptEngine 内提供行 JSON-RPC：`handshake`、`doctor`、`submit`、`status`、`artifacts`、`cancel`、`shutdown`。真实验收已确认 `projects/system/online` 全局对象存在，ScriptEngine 4.2.0.0 返回 handshake，脚本不会调用 `ScriptOnline`，并能优雅退出。宿主固定 CODESYS 可执行文件、Profile、脚本 SHA-256 和受限工程根目录；工程操作只使用一次性工作副本，结果工件必须存在并通过 SHA-256 回读验证，信任等级最高为 `Experimental`。
@@ -87,11 +102,11 @@ CODESYS ScriptEngine 是 IDE 内 IronPython 入口；本机没有公开可核实
 
 ## 10. 当前不能做的操作
 
-跨品牌程序自动编译下载、厂商原生硬件/HMI 组态、在线编辑、真实写参数、CPU RUN/STOP、强制 IO、OPC UA 安全会话和持续订阅均未完成。四协议参数写帧只在 localhost 回环测试，`canWrite` 对物理目标仍须 false。SMART 工程离线分析不代表现场程序下载能力。
+跨品牌程序自动编译下载、厂商原生硬件/HMI 组态、在线编辑、真实写参数、CPU RUN/STOP、强制 IO、OPC UA 安全认证会话和持续订阅均未完成。OPC UA 匿名只读（节点浏览与 NodeId Value 读）已可用（Experimental，见第 3.1 节），但不代表存在写或订阅能力。多协议参数写帧只在 localhost 回环测试，`canWrite` 对物理目标仍须 false。SMART 工程离线分析不代表现场程序下载能力。物理写/Force/下载/RUN-STOP 仍受安全门治理（显式开关 + 动作级审批），当前除汇川 127.0.0.1 模拟器闭环外没有任何可用入口。
 
 使用问题可在仓库提交 Issue，附软件版本、已脱敏配置、错误信息、复现步骤和期望行为。也欢迎加入 QQ 群 **462720530** 交流。
 
-## 10. 汇川运行时（Inovance runtime）
+## 11. 汇川运行时（Inovance runtime）
 
 `profiles/inovance.example.json` 是汇川 H5U/H3U 的只读示例（文档保留地址）。目标 `vendor` 为 `Inovance`、`transport` 为 `ModbusTcp`，`unit` 为 Modbus 从站地址（1～255）。未设置 `model` 时按 `family` 命中软元件映射表，当前表只收录 `H3U`/`H5U`；型号缺失时加载即报错并列出受支持型号，不会回退猜测。
 
@@ -115,7 +130,7 @@ CODESYS ScriptEngine 是 IDE 内 IronPython 入口；本机没有公开可核实
 - 上表是随代码发布的**未在真机验证的文档默认值**。上线前必须对照目标工程里的 Modbus 地址映射逐项核对；不一致时以工程为准，并同步修改代码中的表（`InovanceSoftAddress`）。因此该通道能力标注 `Experimental`：localhost 协议夹具通过，型号/固件台架待验。
 - 与其它物理协议一致：所有标签 `canWrite=false`，配置模式不注册 plan/apply 写工具；`plc_probe_target` 的 `TCP_CONNECTED` 只表示 TCP 可达，不代表 CPU RUN。协议目录中对应条目为 `inovance-h-easy`。
 
-## 11. 汇川 AutoShop 桥与本地模拟器（Inovance AutoShop bridge & simulator）
+## 12. 汇川 AutoShop 桥与本地模拟器（Inovance AutoShop bridge & simulator）
 
 AutoShop（V4.12.0.2）集成所用接口为**逆向所得、无厂商背书、版本锁定 4.12.0.2**。工具默认全部不注册，须在 MCP 客户端 args 中显式加 `--autoshop-bridge` 才注册（可再加 `--autoshop-bridge-path` 指定 ITP 注册路径、`--autoshop-compile-rva <hex>` 覆盖注入桥的编译入口槽，默认为 F1 实证地址 0x15A2EC0、`--autoshop-allow-physical-write` 显式放开物理目标写——默认关，打开后真机写仍需运维审批、`--autoshop-allow-physical-download` 显式放开物理目标下载/RUN-STOP——默认关，打开后仍需运维审批，且本版 D1 协议客户端的**深层回环红线仍拒绝对非回环端点发包**，故该开关实际只改变治理层拒绝文案，真机下载路径依旧不可达、未验证）：
 
@@ -125,7 +140,7 @@ AutoShop（V4.12.0.2）集成所用接口为**逆向所得、无厂商背书、�
     "plc-ai-assistant-autoshop": {
       "command": "dotnet",
       "args": [
-        "C:\\Projects\\PLC-AI-Assistant\\src\\PlcMcp.Server\\bin\\Release\\net8.0\\PlcMcp.Server.dll",
+        "<path-to-repo>\\src\\PlcMcp.Server\\bin\\Release\\net8.0\\PlcMcp.Server.dll",
         "--autoshop-bridge"
       ]
     }
@@ -149,22 +164,22 @@ AutoShop（V4.12.0.2）集成所用接口为**逆向所得、无厂商背书、�
 - `plc_autoshop_download`（`readOnlyHint=false`、`destructiveHint=true`，G2/G3）：把**重打包的编译产物 `.hcpp`（PPCH 容器）**经 D1 12939 原生协议（登录→type2 会话→type5 分块 ACK→0x0F 完成）下载进**回环 H5U 软件模拟器工作区**，随后触发装载（0xFF000010←1）并发 RUN 控制字（0xFF000020←1），即 `AutoShopDownloadClosedLoop.RunAgainstDaemonAsync` 编排的最小闭环；入参 `projectDir`（绝对路径、不得在安装目录内）——含编译产物时取**最新 `.hcpp`**（重打包下载件），无编译产物时如实注明"可能是未编译源容器"；非 PPCH magic 的裸件被拒绝。返回**逐步骤证据**：payload 路径/长度/md5、登录与传输回执、装载步的诚实裁决（模拟器 `load_down_file_start` 为桩，应答 status **0x82**——下载件**不会被激活为运行程序**，工具绝不宣称装载成功）、RUN/STOP 应答（RUN 实证让寄存器变活：G2 记录 Modbus D100 0→4660，那是出厂默认 app 在跑）。`includeStop` 可选（默认 false：保持运行以便监视）。**治理**：下载是 PLC 动作——目标**硬限 127.0.0.1**（两个协议客户端构造即拒非回环，红线不随开关解除）；真机目标需 `--autoshop-allow-physical-download`（默认关）+ 运维审批，且真机装载链（非桩 + 完整下载状态机）未验证，如实标 **Experimental(真机待验)**；传输失败绝不发 RUN；厂商进程内 `CCommunicateEth::Download` 导出已被 G2 实证为死通道（受理但零帧），桥门默认关、导出不实调。
 - `plc_autoshop_run_stop`（`readOnlyHint=false`、`destructiveHint=true`，G2/G3）：`{action:'run'|'stop'}` 向回环模拟器寄存器链写 **0xFF000020←1/0** 控制字，返回**精确线帧 hex**、daemon 应答裁决（[06] ACK）与 **Modbus D100 前后值**（127.0.0.1:502 读回，`readRegisterEvidence` 默认开）作为"寄存器变活"证据——G2 实证 RUN 后 D100 由 0→4660；STOP 同样 ACK 且模拟器**保持末值**（不是清零，如实记录）。证据读失败只降级为注记（裁决以原生协议 ACK 为准），不伪装也不撤销。**仅本地模拟器演示**：硬限回环，物理 CPU RUN/STOP 未被逆向、维持 Unsupported；非法 action 直接拒绝并零发包。与 download 同受 `--autoshop-allow-physical-download`（默认关）+ 审批治理。
 - `plc_autoshop_axis_config`（`readOnlyHint=false`）：读写本地 `.hcpp` 工程包内的轴组态（`xml\axis.xml` 成员，F2 离线管线 `AxisPackageEditor`）：不带 `edits` 时返回轴列表（结构级视图，RE 推断 schema）；带 `edits`（键格式 `"<轴名>.<字段>"`，如 `X1.ForwardLimitValue`；支持字段：Name/AxisType/OutputDev/InputDev/SlaveName=字符串、Mode/Row=int、EnableLimitSet/IsVirtual/IsContour=bool、ForwardLimitValue/NegativeLimitValue/RotationPeriod=double）时执行 读→改→重打包→读回校验，可选 `open=true` 在自启实例上重开验证。**只写工程文件，零 PLC 动作**。容器无 `xml\axis.xml` 成员时如实报 "无轴工程"（H3U 类工程常态），带 edits 拒绝执行。能力 `Experimental`：结构级——轴 schema 为逆向所得（无真实 H5U 轴样本），厂商对编辑值的消费未验证。
-- `plc_autoshop_write_register`（`readOnlyHint=false`、`destructiveHint=true`）：对**已配置的运行时目标**（`targetId`，须为 Inovance + ModbusTcp）经 Modbus TCP 写单个软元件并回读闭环证据：FC5（单线圈：M/X/Y/S/T/C 位元件）或 FC6（单寄存器：D/R 字元件，原始值 0..65535），地址经**显式汇川软元件映射表**转换（不猜测；DD 双字需 FC16，本工具不支持）。**物理写默认禁止**：默认仅允许 `IsSimulation` 且 host 在 127.0.0.0/8 的目标（本机 H5U 软件模拟器）；真机/非回环目标需要显式启动开关 `--autoshop-allow-physical-write`（默认关）+ 运维审批（对齐 contracts.md 物理写政策）。映射表是**未经真机验证的文档默认值**——物理使用前必须对照目标工程的 Modbus 地址映射逐项核对；模拟器结果不证明真机行为。
+- `plc_autoshop_write_register`（`readOnlyHint=false`、`destructiveHint=true`）：对**已配置的运行时目标**（`targetId`，须为 Inovance + ModbusTcp）经 Modbus TCP 写单个软元件并回读闭环证据：FC5（单线圈：M/X/Y/S/T/C 位元件）或 FC6（单寄存器：D/R 字元件，原始值 0..65535），地址经**显式汇川软元件映射表**转换（不猜测；DD 双字需 FC16，本工具不支持）。**物理写默认禁止**：默认仅允许 `IsSimulation` 且 host 在 127.0.0.0/8 的目标（本机 H5U 软件模拟器）；非回环目标必须同时满足 `--autoshop-allow-physical-write`、针对目标/地址/值绑定的外部签名人工审批 `approvalBinding`，以及已消费的一次性 replay 记录。当前 CLI 未配置外部验证器，因此非回环写始终在打开 socket 前拒绝；loopback 模拟器写无需审批。映射表是**未经真机验证的文档默认值**——物理使用前必须对照目标工程的 Modbus 地址映射逐项核对；模拟器结果不证明真机行为。
 
 工程闭环流程示例（六步闭环：生成 → 打开 → 编译 → 下载 → 运行 → 监视，全程仅本机 IDE 实例与 127.0.0.1 模拟器）：
 
 ```
 0. 前置：{tool:"plc_autoshop_simulator", action:"start"}
    → 启动本机 h5u_daemon（127.0.0.1:502 Modbus + 127.0.0.1:12939 原生协议），下载/运行/监视的共同后端
-1. {tool:"plc_autoshop_generate_project", projectDir:"D:\\PLCProjects\\e4demo", model:"H3U"}
+1. {tool:"plc_autoshop_generate_project", projectDir:"<path-to-projects>\\e4demo", model:"H3U"}
    → 返回 .hcp/.hcpp 路径、文件清单与离线往返校验摘要
    （如需已知可打开的内容：projectDir 指向含厂商模板 .hcpp 副本的目录，或传 sourceHcpp 指向模板副本）
-2. {tool:"plc_autoshop_open_project", projectDir:"D:\\PLCProjects\\e4demo"}
+2. {tool:"plc_autoshop_open_project", projectDir:"<path-to-projects>\\e4demo"}
    → 自启实验实例 + 注入桥 + 轮询窗口标题；成功返回 pid 与主窗口标题，失败返回映射后的错误态与对话框证据
 3. {tool:"plc_autoshop_compile"}
    → 进程内编译链（异步提交）+ Compile 目录产物轮询/解密摘要（实验实例 pid 需保持，产物 25–40 s 内收取；
      编译同时重打包出可下载的 project.hcpp——下一步的载荷）
-4. {tool:"plc_autoshop_download", projectDir:"D:\\PLCProjects\\e4demo"}
+4. {tool:"plc_autoshop_download", projectDir:"<path-to-projects>\\e4demo"}
    → D1 协议把重打包 .hcpp 下载进回环模拟器工作区（G2 实证字节一致落盘）+ 装载触发（如实回 0x82 桩态：
      模拟器不激活下载件）+ RUN（寄存器变活实证）；逐步骤证据原样返回；真机需 --autoshop-allow-physical-download + 审批（本版深层回环红线仍拒绝非回环发包）
 5. {tool:"plc_autoshop_run_stop", action:"run"}（下载步已含 RUN；此处可独立 run/stop）
@@ -177,11 +192,11 @@ AutoShop（V4.12.0.2）集成所用接口为**逆向所得、无厂商背书、�
 辅助工具（不在六步闭环内）：
 
 ```
-- {tool:"plc_autoshop_axis_config", projectDir:"D:\\PLCProjects\\e4demo",
+- {tool:"plc_autoshop_axis_config", projectDir:"<path-to-projects>\\e4demo",
     edits:{"X1.ForwardLimitValue":4321.5}, open:true}
   → 轴组态读→改→重打包→读回 + （可选）自启实例重开验证；无轴工程时如实报"无轴工程"
 - {tool:"plc_autoshop_write_register", targetId:"sim-inovance", address:"D100", value:1234}
-  → Modbus FC6 写 + FC3 回读（默认仅回环模拟器目标；真机需 --autoshop-allow-physical-write + 审批）
+  → Modbus FC6 写 + FC3 回读（默认仅回环模拟器目标；当前 CLI 未配置外部审批验证器，非回环目标始终拒绝）
 ```
 
 产物位置：`.hcp`/`.hcpp`/声明文件在 `projectDir`；编译产物在 `<工程目录>\Compile\<名>.compile`（UCode 加密，解密摘要见返回值）与 `<工程目录>\<名>.foid`；实验实例记账在 `%TEMP%\plcmcp-handoff\inject-bridge\owned-instances.jsonl`；工具日志落盘 Server 数据目录 `data/autoshop-inject/autoshop-inject.log`（JSONL，含动作/成败/pid/工程目录/消息）。
@@ -211,13 +226,13 @@ AutoShop（V4.12.0.2）集成所用接口为**逆向所得、无厂商背书、�
 | 经厂商导出的进程内下载 | `Unsupported` | G2 独立 harness 实证 `CCommunicateEth::Download` 受理但零传输帧（哨兵不变），DownloadPlcSoft 独立实调段错误危及宿主；桥 download 门默认关、导出不实调，闭环只走 D1 协议层 |
 | 注入桥编译（compile） | `Experimental` | F1 实证编译链进程内放行（本机冒烟：提交受理 + SBR_001.compile/ecttrans.foid/重打包 hcpp 落盘 + 解密摘要）；离线 IDE 行为零 PLC 动作；版本锁定 4.12.0.2 |
 | 注入桥轴组态（axis_config） | `Experimental` | 结构级读写（F2 管线离线往返 + 打开级验证）；轴 schema 为逆向推断，厂商对编辑值的消费未验证（无真实 H5U 轴样本）；无轴工程如实上报 |
-| 模拟器写寄存器（write_register） | `Experimental`（仅模拟器）/ 真机 `Unsupported` | Modbus FC5/FC6 写+回读闭环；默认仅回环模拟器目标，真机需 `--autoshop-allow-physical-write`（默认关）+ 审批；映射表为未验证文档默认值 |
+| 模拟器写寄存器（write_register） | `Experimental`（仅模拟器）/ 真机 `Unsupported` | Modbus FC5/FC6 写+回读闭环；非回环还需 `--autoshop-allow-physical-write` 与绑定精确操作的外部审批；当前 CLI 未配置 provider，故始终 fail-closed；映射表为未验证文档默认值 |
 | 共享变量值读取 | `Unsupported` | ITP 二进制推送布局未验证，未实现值解码 |
 | 经 AutoShop 的元件写 / 强制 | `Unsupported` | 厂商以太网写导出为桩（0xF390，F1 实证）、Force 实弹崩宿主（不可捕获）；本版不注册经 AutoShop 的写/强制工具，桥三层门默认关；模拟器元件写走 Modbus TCP 502（见 write_register 行），程序下载/运行走 D1 12939 协议层（见 download/run_stop 行） |
 | 真机 PLC 下载 / 真机 CPU RUN-STOP / 真机元件写 | `Unsupported` | 一切实验仅 127.0.0.1：D1 协议客户端与 Modbus 写服务均硬拒非回环目标（物理开关默认关且打开后深层红线仍拒）；真机下载状态机、装载链、CPU RUN/STOP 通道与映射表均未验证 |
 | 插件框架 / 原生通信栈直调 | `Unsupported` | 仅归档情报/证据；布局与版本强绑定，本版无 MCP 工具 |
 
-## 12. 基恩士运行时（Keyence runtime）
+## 13. 基恩士运行时（Keyence runtime）
 
 基恩士 KV 系列支持两种 TCP 适配器：
 1. **8501 端口上位链路 ASCII 协议**（`keyence-hostlink-tcp`，对应 `KvHostLinkTcp` 或 `KvCommTcp` 指定端口 8501）：
@@ -233,7 +248,7 @@ AutoShop（V4.12.0.2）集成所用接口为**逆向所得、无厂商背书、�
 
 治理边界：模拟器 start/stop 属本地软件进程操作（非 PLC 动作），无需审批 token，但有重复启动防护、日志落盘、有界超时，失败不会伪装成功；所有探活仅限 127.0.0.1，任何非回环连接都被拒绝。`plc_autoshop_download`/`plc_autoshop_run_stop` 属 PLC 动作（destructive）：**默认仅回环模拟器目标可达**，真机目标须 `--autoshop-allow-physical-download`（默认关）+ 运维审批，且本版协议客户端的深层回环红线对非回环端点一律拒发——真机下载/RUN-STOP 在本 Server 实际不可达、维持未验证声明；经 AutoShop 的元件写/强制仍无任何执行入口。注入实例与实验 daemon 一律自启自清；下载载荷只落模拟器工作区副本，安装目录零写入（G2 复核）。
 
-## 12.1 KV 自动部署（plc_keyence_deploy_program）
+## 13.1 KV 自动部署（plc_keyence_deploy_program）
 
 对标汇川 `plc_autoshop_download` 所在的 Smart200MCP smart_deploy 思路：一次 MCP 调用完成「ST 源码 → MNM 生成 → 驱动 KV STUDIO 导入/变量登记/编译/保存 → 五关报告」。C# 侧只做编排与静态把关（`src\PlcMcp.Engineering\Workers\Keyence\KeyenceDeployProgram.cs`），真正操作 KV STUDIO 界面的是 `scripts\kv_studio_deploy.ps1`（独立实现，双方按冻结契约对接：参数数组传参、`%OUTDIR%\kv-deploy-result.json`、stdout 末行 `KV-DEPLOY-RESULT <code> import=… variables=… compile=… persist=…`、退出码 0/1/2/3/10/20/30/40/50）。
 

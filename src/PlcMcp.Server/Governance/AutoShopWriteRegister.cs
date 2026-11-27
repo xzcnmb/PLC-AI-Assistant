@@ -1,9 +1,12 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using PlcMcp.Contracts.Models;
 using PlcMcp.Adapters.Protocols;
+using PlcMcp.Runtime.Governance;
 
 namespace PlcMcp.Server.Governance;
 
@@ -21,6 +24,15 @@ public sealed class AutoShopWriteRegisterOptions
     /// real TCP connection is opened.
     /// </summary>
     public Func<string, int, Task<Stream>>? TransportFactory { get; init; }
+
+    /// <summary>
+    /// Injection point for the EXTERNAL approval verifier. Production wiring must supply an
+    /// <see cref="ApprovalBindingVerifier"/> built from a real external signature verifier, a
+    /// real human-attestation provider and a persistent replay consumer. Leaving this null
+    /// (the default) makes every non-loopback write fail closed before a socket is opened;
+    /// loopback simulator writes are unaffected. No fake IdP/self-signed provider is shipped.
+    /// </summary>
+    public IApprovalBindingVerifier? ApprovalVerifier { get; init; }
 }
 
 /// <summary>Report of plc_autoshop_write_register. Honest: readback is evidence, never assumed.</summary>
@@ -63,6 +75,16 @@ public sealed record AutoShopWriteRegisterReport(
 /// </summary>
 public sealed class AutoShopWriteRegisterService
 {
+    /// <summary>
+    /// Fixed action kind an external approval binding must carry for this tool. It is never
+    /// taken from the caller's arguments, so a binding for a different engineering action
+    /// cannot authorize a register write.
+    /// </summary>
+    public const string ApprovalActionKind = "AutoShopWriteRegister";
+
+    /// <summary>Canonical prefix of the normalized address/value operation digest.</summary>
+    public const string OperationDigestScheme = "autoshop-write-register-v2";
+
     /// <summary>Honest-disclaimer text quoted in every report.</summary>
     public const string DisclaimerText =
         "Write path uses Modbus TCP FC5/FC6 against a configured target. By default only simulation " +
@@ -73,20 +95,101 @@ public sealed class AutoShopWriteRegisterService
         "hardware behaviour.";
 
     private readonly AutoShopWriteRegisterOptions _options;
-    private readonly Func<string, bool> _loopbackCheck;
     private readonly string _logPath;
 
     public AutoShopWriteRegisterService(string logPath, AutoShopWriteRegisterOptions? options = null)
     {
         _logPath = Path.GetFullPath(logPath);
         _options = options ?? new AutoShopWriteRegisterOptions();
-        _loopbackCheck = address => string.Equals(address, "localhost", StringComparison.OrdinalIgnoreCase) ||
-            (address.Split('.') is { Length: 4 } parts &&
-             parts.All(p => int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out int v) && v is >= 0 and <= 255) &&
-             address.StartsWith("127.", StringComparison.Ordinal));
     }
 
     public string LogPath => _logPath;
+
+    /// <summary>
+    /// Single source of truth for the loopback decision: 127.0.0.0/8 and localhost only.
+    /// The approval gate uses the same classifier as the existing physical-write gate.
+    /// </summary>
+    public static bool IsLoopbackHost(string host) =>
+        string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+        (host.Split('.') is { Length: 4 } parts &&
+         parts.All(p => int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out int v) && v is >= 0 and <= 255) &&
+         host.StartsWith("127.", StringComparison.Ordinal));
+
+    /// <summary>
+    /// Digest of the exact mapped Modbus write carried in ApprovalBinding.ProjectHash.
+    /// It binds the endpoint, logical address, mapped function/address and normalized wire value.
+    /// </summary>
+    public static string ComputeOperationDigest(TargetProfile target, string address, object? value)
+    {
+        var mapped = MapWriteAddress(target, address);
+        return ComputeOperationDigest(target, address, value, mapped);
+    }
+
+    private static string ComputeOperationDigest(
+        TargetProfile target,
+        string address,
+        object? value,
+        (byte FunctionCode, ushort ModbusAddress, string Area, string Device, int DeviceNumber) mapped)
+    {
+        string canonical = JsonSerializer.Serialize(new
+        {
+            scheme = OperationDigestScheme,
+            targetId = target.Id,
+            host = target.Endpoint.Host,
+            port = target.Endpoint.Port,
+            unit = target.Endpoint.Unit ?? 1,
+            transport = target.Endpoint.Transport.ToString(),
+            model = target.Model,
+            family = target.Family,
+            logicalAddress = address.Trim().ToUpperInvariant(),
+            functionCode = mapped.FunctionCode,
+            area = mapped.Area,
+            modbusAddress = mapped.ModbusAddress,
+            device = mapped.Device,
+            deviceNumber = mapped.DeviceNumber,
+            wireValue = NormalizeMappedValue(mapped.FunctionCode, value)
+        });
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
+    }
+
+    private static string NormalizeMappedValue(byte functionCode, object? value)
+    {
+        if (functionCode == 5)
+        {
+            if (value is null)
+                throw new ArgumentException("Parameter 'value' is required for a coil write.");
+
+            double numeric = value switch
+            {
+                bool b => b ? 1d : 0d,
+                JsonElement { ValueKind: JsonValueKind.True } => 1d,
+                JsonElement { ValueKind: JsonValueKind.False } => 0d,
+                JsonElement { ValueKind: JsonValueKind.Number } e => e.GetDouble(),
+                _ => Convert.ToDouble(value, CultureInfo.InvariantCulture)
+            };
+            if (!double.IsFinite(numeric))
+                throw new ArgumentException("Coil value must be a finite number or boolean.");
+            return numeric == 0 ? "0" : "1";
+        }
+
+        if (functionCode == 6)
+        {
+            double numeric = value switch
+            {
+                null => throw new ArgumentException("Parameter 'value' is required for a register write."),
+                JsonElement { ValueKind: JsonValueKind.Number } e => e.GetDouble(),
+                _ => Convert.ToDouble(value, CultureInfo.InvariantCulture)
+            };
+            if (!double.IsFinite(numeric) || numeric < 0 || numeric > 65535 || numeric != Math.Floor(numeric))
+            {
+                throw new ArgumentException(
+                    $"Register value must be an integer 0..65535 (raw Modbus FC6 payload); got '{value}'.");
+            }
+            return ((ushort)numeric).ToString(CultureInfo.InvariantCulture);
+        }
+
+        throw new InvalidOperationException($"Unsupported Modbus write function code {functionCode}.");
+    }
 
     /// <summary>
     /// Governance decision: writable when (a) the target is a simulation on a loopback
@@ -95,13 +198,9 @@ public sealed class AutoShopWriteRegisterService
     /// </summary>
     public static string? ClassifyTarget(TargetProfile target, string host, bool allowPhysicalWrite)
     {
-        bool loopback = string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
-            (host.Split('.') is { Length: 4 } parts &&
-             parts.All(p => int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out int v) && v is >= 0 and <= 255) &&
-             host.StartsWith("127.", StringComparison.Ordinal));
-        if (loopback)
+        if (target.IsSimulation && IsLoopbackHost(host))
         {
-            return null; // the local simulator loopback: the only default-allowed surface
+            return null; // only an explicitly simulated local loopback is default-allowed
         }
         if (!target.IsSimulation)
         {
@@ -120,12 +219,26 @@ public sealed class AutoShopWriteRegisterService
     /// Writes one Inovance soft element (or Modbus-native HR address) through Modbus
     /// TCP FC5 (single coil) / FC6 (single register) and reads it back. Double-word
     /// (DD) writes need FC16 and are NOT supported by this tool (fc5/fc6 only).
+    /// Non-loopback targets additionally require an externally signed <paramref name="approval"/>:
+    /// a missing/invalid/replayed binding fails closed before any socket is opened. Loopback
+    /// simulator writes keep the existing behaviour and need no approval.
     /// </summary>
     public async Task<AutoShopWriteRegisterReport> WriteAsync(
         TargetProfile target,
         string address,
         object? value,
         bool allowPhysicalWrite,
+        CancellationToken cancellationToken = default) =>
+        await WriteAsync(target, address, value, allowPhysicalWrite, approval: null,
+                cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<AutoShopWriteRegisterReport> WriteAsync(
+        TargetProfile target,
+        string address,
+        object? value,
+        bool allowPhysicalWrite,
+        ApprovalBinding? approval,
         CancellationToken cancellationToken = default)
     {
         try
@@ -167,6 +280,20 @@ public sealed class AutoShopWriteRegisterService
                     ex.Message, cancellationToken).ConfigureAwait(false);
             }
 
+            // External approval gate: strictly before frame construction / socket open.
+            // The digest is computed locally from the same inputs as the physical operation;
+            // an address/value mismatch never consumes the approval token.
+            string operationDigest = ComputeOperationDigest(target, address, value, mapped);
+            var (approvalFailure, approvalEvidence) = await AuthorizeNonLoopbackAsync(
+                target, operationDigest, approval, cancellationToken).ConfigureAwait(false);
+            if (approvalFailure is not null)
+            {
+                return await FailAsync(target, address, value, mapped.ModbusAddress, mapped.FunctionCode,
+                    mapped.Area, mapped.Device,
+                    allowPhysicalWrite, approvalFailure, cancellationToken).ConfigureAwait(false);
+            }
+
+            AutoShopWriteRegisterReport report;
             if (mapped.FunctionCode == 5)
             {
                 bool on = value switch
@@ -175,15 +302,20 @@ public sealed class AutoShopWriteRegisterService
                     bool b => b,
                     JsonElement { ValueKind: JsonValueKind.True } => true,
                     JsonElement { ValueKind: JsonValueKind.False } => false,
+                    JsonElement { ValueKind: JsonValueKind.Number } e => e.GetDouble() != 0,
                     _ => Convert.ToDouble(value, CultureInfo.InvariantCulture) != 0
                 };
-                return await WriteCoilAsync(target, address, value, mapped, on, allowPhysicalWrite, cancellationToken)
+                report = await WriteCoilAsync(target, address, value, mapped, on, allowPhysicalWrite, cancellationToken)
                     .ConfigureAwait(false);
             }
-            return await WriteRegisterAsync(target, address, value, mapped, allowPhysicalWrite, cancellationToken)
-                .ConfigureAwait(false);
+            else
+            {
+                report = await WriteRegisterAsync(target, address, value, mapped, allowPhysicalWrite, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            return approvalEvidence.Length == 0 ? report : report with { Message = report.Message + " " + approvalEvidence };
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or FormatException
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or InvalidCastException or FormatException
                        or ArgumentOutOfRangeException or InvalidDataException or TimeoutException
                        or SocketException or IOException)
         {
@@ -273,6 +405,58 @@ public sealed class AutoShopWriteRegisterService
         return new AutoShopWriteRegisterReport(false, "Unsupported", target.Id, address, value,
             target.Endpoint.Host, target.Endpoint.Port, modbusAddress, functionCode, area, device,
             allowPhysicalWrite, null, message, DisclaimerText, _logPath);
+    }
+
+    /// <summary>
+    /// Non-loopback writes need an externally signed, human-attested, one-shot approval.
+    /// All refusals happen here — before <see cref="TransactAsync"/> opens a socket. Only
+    /// <see cref="IApprovalBindingVerifier.VerifyAndConsumeAsync"/> may authorize execution;
+    /// the non-consuming Verify() precheck is never accepted.
+    /// </summary>
+    private async Task<(string? Failure, string Evidence)> AuthorizeNonLoopbackAsync(
+        TargetProfile target, string operationDigest, ApprovalBinding? approval, CancellationToken cancellationToken)
+    {
+        if (target.IsSimulation && IsLoopbackHost(target.Endpoint.Host))
+        {
+            return (null, string.Empty); // local simulator: unchanged behaviour, no external approval
+        }
+
+        if (approval is null)
+        {
+            return ("Non-loopback write requires an external approvalBinding (fail-closed).", string.Empty);
+        }
+
+        if (_options.ApprovalVerifier is null)
+        {
+            return ("No external approval verifier is configured; non-loopback writes fail closed.", string.Empty);
+        }
+
+        ApprovalVerificationResult result;
+        try
+        {
+            result = await _options.ApprovalVerifier.VerifyAndConsumeAsync(
+                approval,
+                target.Id,
+                ApprovalActionKind,
+                operationDigest,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return ($"External approval verification error (fail-closed): {ex.Message}", string.Empty);
+        }
+
+        if (!result.IsValid || !result.IsPhysicalApprovalValid)
+        {
+            return ($"External approval rejected for non-loopback write (fail-closed): " +
+                    $"{result.ErrorReason ?? "physical approval was not validated by consumption"}.", string.Empty);
+        }
+
+        return (null, $"External approval consumed via {result.ProviderName ?? "external provider"}; operation digest {operationDigest}.");
     }
 
     // ---- address mapping ---------------------------------------------------

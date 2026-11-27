@@ -363,6 +363,17 @@ public sealed class KeyenceHostLinkLoopbackTests
     }
 
     [Fact]
+    public void KeyenceHostLink_CapabilitiesAreConsistentThroughInterface_AndWriteRemainsBlocked()
+    {
+        var adapter = new KeyenceHostLinkTcpAdapter();
+        IPlcProtocolAdapter contract = adapter;
+
+        Assert.Same(adapter.Capabilities, contract.Capabilities);
+        Assert.Contains(contract.Capabilities, c =>
+            c.Name == "write_tags" && c.Status == CapabilityStatus.Unsupported);
+    }
+
+    [Fact]
     public void KeyenceHostLink_SelectAdapter_ResolvesByTransportAndPort()
     {
         IPlcProtocolAdapter[] adapters = [new KeyenceAclTcpAdapter(), new KeyenceHostLinkTcpAdapter()];

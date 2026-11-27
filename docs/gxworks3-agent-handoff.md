@@ -166,7 +166,7 @@ MCP client
 - **Artifact 测试：** 伪造相对/绝对路径、路径逃逸、缺文件、超大小、SHA 错误均失败关闭。
 - **API 测试：** 无 GX 环境时 `Unsupported`；实际 GX 版本中逐个验证初始化、只读调用、结果语义、资源关闭；失败不计为已支持。
 - **现场安全：** P0–P2 测试不得建立 PLC 连接。若日志/网络监测无法证明没有连接，应停止测试并重新设计边界。
-- **全套回归：** `dotnet test D:\PLCMCP\PlcMcp.slnx -c Release`（仓库已实际使用的解决方案测试命令）。
+- **全套回归：** `dotnet test PlcMcp.slnx -c Release`（在仓库根目录执行）。
 
 每次 capability 从 `Unsupported` 到 `Experimental` 的提升，附上版本、进程 bitness/runtime、stdout/stderr、退出码、调用的精确接口/方法、工程副本前后 hash 和工件 hash；不可只记“接口存在”。
 

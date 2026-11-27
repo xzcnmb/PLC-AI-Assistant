@@ -1,6 +1,6 @@
 # PLC-AI-Assistant
 
-**面向西门子、欧姆龙、三菱、汇川、CODESYS 等多品牌 PLC 的 AI 工程助手与 MCP 服务框架。**
+**面向西门子、欧姆龙、三菱、基恩士、汇川、CODESYS 等多品牌 PLC 的 AI 工程助手与 MCP 服务框架。**
 
 让支持 MCP 的 AI 客户端通过统一接口查询控制器能力、浏览变量、读取数据、生成与编译工程、离线诊断厂商软件环境，并在模拟/仿真环境中验证变更计划。多品牌策略坚持**证据驱动**：本机安装、版本、位数、进程握手、退出码、输出工件和 SHA-256 都必须可核对；接口名称或 DLL 存在本身不会被当作可用能力。
 
@@ -8,15 +8,16 @@
 
 仓库：<https://github.com/xzcnmb/PLC-AI-Assistant>
 
-[使用说明](docs/usage.md) · [调研与架构](docs/research-and-architecture.md) · [开发契约](docs/contracts.md) · [厂商接入计划](docs/vendor-integration-plan.md) · [汇川集成任务书](docs/inovance-integration-plan.md)
+[使用说明](docs/usage.md) · [品牌覆盖路线图](docs/plc-vendor-coverage-roadmap.md) · [调研与架构](docs/research-and-architecture.md) · [开发契约](docs/contracts.md) · [厂商接入计划](docs/vendor-integration-plan.md) · [汇川集成任务书](docs/inovance-integration-plan.md)
 
 ## 整体能力总览
 
 | 能力 | 当前状态 | 实际证据 |
 |---|---|---|
 | MCP stdio | 已验证 | initialize、ping、tools/list、tools/call、notification 静默处理；日志只写 stderr |
-| 四品牌协议只读（S7/FINS/SLMP/Modbus TCP） | Experimental | localhost 回环、帧结构和异常路径已测试；真实 CPU/固件仍需台架验证 |
-| 四协议参数写帧 | Experimental（协议层） | localhost 帧构造/响应测试；物理 Runtime 与 MCP 写入口保持关闭 |
+| 六品牌运行时只读（S7/FINS/SLMP/Modbus TCP/汇川映射/Keyence HostLink·ACL） | Experimental | localhost 回环、帧结构和异常路径已测试；真实 CPU/固件仍需台架验证 |
+| OPC UA 只读（节点浏览 + NodeId Value 读，Generic） | Experimental | OPCFoundation UA-.NETStandard 客户端（NuGet 1.5.378.134）；匿名身份、每批独立会话、证书不自动信任；仅本地 OPC Foundation 测试服务器回环通过，真机/网关台架待验 |
+| 多协议参数写帧 | Experimental（协议层） | localhost 帧构造/响应测试；物理 Runtime 与 MCP 写入口保持关闭 |
 | 模拟写入 | 已验证（模拟目标） | 类型/范围、状态哈希、一次性计划 token、进程内锁；不接触 PLC |
 | 有限时长在线监控 | Experimental | `plc_monitor_window` 有界、限速只读采样；批读不是一致扫描快照 |
 | 西门子 SMART 工程桥 | Experimental | MicroWIN SMART V2 工作副本分析与网络验证；不连接 PLC，不处理 TIA Openness |
@@ -29,7 +30,7 @@
 | 治理基座 | 已验证 | 审计哈希链、作业崩溃隔离、目标租约、外部审批契约 |
 | 跨品牌编译/下载/RUN-STOP/Force/在线写入 | Unsupported（除汇川模拟器闭环） | 没有可执行入口；危险能力在 Runtime/Worker 层硬拒绝 |
 
-真实协议能力均为 `experimental`，没有连接或写入现场设备。不能用本机测试替代精确 CPU/固件/IDE 版本的台架验收。S7-200 SMART 的工程软件是 Micro/WIN SMART，不是 TIA Openness。
+真实协议能力均为 `experimental`，没有连接或写入现场设备。不能用本机测试替代精确 CPU/固件/IDE 版本的台架验收。S7-200 SMART 的工程软件是 Micro/WIN SMART，不是 TIA Openness。分品牌覆盖的现状与后续计划（P0 已落地 / P1 新品牌只读接入 / P2 工程链深化与物理动作）见 [品牌覆盖路线图](docs/plc-vendor-coverage-roadmap.md)。
 
 ## 西门子
 
@@ -46,6 +47,12 @@
 
 - **SLMP 3E binary 只读**：D/R/W 字与 M/X/Y/B 位；localhost 已测，真机待验。
 - **诊断链**：`plc_gxworks3_doctor` 基于独立 .NET Framework 4.8 x86 探针（`src/PlcMcp.GxWorks3.Worker`），只做静态元数据诊断（GXW3.exe 与 `Service\Service.config` 等）；不启动 GXW3.exe、不加载 ServiceBus、不打开工程、不连接 PLC。启用参数：`--gxworks3-probe`、`--gxworks3-probe-sha256`、`--gxworks3-exe`、`--gxworks3-version`，四个必须同时出现，探针 exe 启动前再次做 SHA-256 校验。`plc_gxworks3_inspect/export/compile` 因 ServiceBus/工程服务未被证明可安全独立初始化，暂不注册。
+
+## 基恩士
+
+- **HostLink ASCII 8501 只读**：`RD`/`RDS` 读取 DM 软元件 16 位字；连续地址自动合并为单帧 `RDS`（上限 125 字）；KV STUDIO 12.42 模拟器（`ACCommServer2.exe`，HostLinkPortNo 8501）回环校准通过，真机待验。物理写入口保持关闭。
+- **ACL 二进制 8500**：10 字节大端头 + ACL 体（帧格式逆向自 KV STUDIO 12G 12.42.0.0 的 KVComm.dll/LDKCOM.dll/LbkIp.dll）；会话级握手未逆向，纯直连裸帧在模拟器上无响应，Experimental。
+- **工程链**：`plc_keyence_doctor`、`plc_keyence_generate_program`、`plc_keyence_project_snapshot` 始终注册；`plc_keyence_deploy_program`（`--keyence-deploy` 门控）一次调用完成 ST 源码 → MNM 生成 → KV STUDIO 导入/变量登记/编译/保存五关报告。不连接 PLC、不下载、不 RUN/STOP、不写运行时变量。
 
 ## CODESYS
 
@@ -73,11 +80,11 @@
 | `plc_autoshop_download` | 编译产物经 12939 协议传到本地模拟器 | 默认仅 127.0.0.1；真机需 `--autoshop-allow-physical-download`+审批 |
 | `plc_autoshop_run_stop` | RUN/STOP 控制（模拟器寄存器变活实证） | 仅回环；物理 CPU 不支持 |
 | `plc_autoshop_monitor_read` | 注入进程内通信栈读取（当前调用级证据） | 同上 |
-| `plc_autoshop_write_register` | Modbus FC5/6 写寄存器/线圈，回读闭环 | 默认仅模拟器；真机需 `--autoshop-allow-physical-write`+审批 |
+| `plc_autoshop_write_register` | Modbus FC5/6 写寄存器/线圈，回读闭环 | 默认仅模拟器；当前 CLI 未配置外部审批验证器，非回环写始终 fail-closed |
 | `plc_autoshop_axis_config` | 轴组态读/改/重打包（14 类型化字段） | 同上 |
 | `plc_autoshop_read_shared_variables` | ITP 共享变量有界观察（无发布方如实报） | 同上 |
 
-完整闭环示例（模拟器）：simulator start → generate → open → compile → download → run → monitor_read，见 [docs/usage.md](docs/usage.md) 第 11 节。
+完整闭环示例（模拟器）：simulator start → generate → open → compile → download → run → monitor_read，见 [docs/usage.md](docs/usage.md) 第 12 节。
 
 **明确未实现/保持关闭**（均有实证理由）：经 AutoShop 写元件（厂商导出为桩 0xF390）；Force（实测会使 AutoShop 崩溃）；程序装载进模拟器运行时（0x82 桩）；监视表真值回填（进程内会话建立未逆向，当前为调用级证据）；实体 PLC 下载/强制/RUN-STOP（真机未验，需审批门控）。
 
@@ -89,17 +96,20 @@
 
 - `plc_list_targets`、`plc_get_capabilities`、`plc_list_tags`、`plc_browse_symbols`
 - `plc_probe_target`、`plc_read_tags`、`plc_monitor_window`
-- `plc_plan_write`、`plc_apply_write`（仅模拟目标）
-- `plc_doctor`、`plc_get_capabilities_report`、`plc_get_audit`、`plc_get_job`
-- `plc_lint_program`、`plc_compare_projects`
-- `plc_hmi_validate`、`plc_hmi_generate`
+- `plc_plan_write`、`plc_apply_write`（仅存在模拟目标时注册）
+- `plc_doctor`、`plc_get_capabilities_report`、`plc_get_audit`
+- `plc_lint_program`
+- `plc_omron_doctor`
+- `plc_keyence_doctor`、`plc_keyence_generate_program`、`plc_keyence_project_snapshot`
+- `plc_opcua_browse`（在线 OPC UA 节点浏览；只接受配置了 `OpcUa` 运行时的物理目标，只返回节点结构，不读 Value）
 
 **条件注册**（显式开关/门禁满足才出现，绝不静默）：
 
-- 西门子：`plc_smart_inspect`、`plc_smart_validate`（`--smart-project-root`）
-- CODESYS：`plc_codesys_doctor`、`plc_codesys_inspect`、`plc_codesys_export`、`plc_codesys_compile`（完整参数 + doctor 门禁）
-- 三菱：`plc_gxworks3_doctor`（探针参数 + SHA-256 门禁）
-- 欧姆龙：`plc_omron_doctor`、`plc_omron_exchange_inspect`、`plc_omron_exchange_compare`
+- 离线工程比较与 HMI（`--smart-project-root`）：`plc_compare_projects`、`plc_hmi_validate`、`plc_hmi_generate`
+- 西门子 SMART（`--smart-project-root` + 本机 MicroWIN SMART 可用）：`plc_project_inspect`、`plc_smart_inspect`、`plc_smart_validate`
+- CODESYS：`plc_codesys_doctor`（完整 `--codesys-*` 参数）；`plc_codesys_inspect`、`plc_codesys_export`、`plc_codesys_compile`（完整参数 + `CodesysWorker` 可用门禁）
+- 三菱：`plc_gxworks3_doctor`（须同时提供 `--gxworks3-probe`、`--gxworks3-probe-sha256`、`--gxworks3-exe`、`--gxworks3-version` 四个参数；`plc_gxworks3_inspect/export/compile` 暂不注册）
+- 欧姆龙标准交换（`--smart-project-root`）：`plc_omron_exchange_inspect`、`plc_omron_exchange_compare`
 - 汇川：`plc_autoshop_*` 共 12 个（`--autoshop-bridge`）
 - 基恩士：`plc_keyence_deploy_program`（`--keyence-deploy`，ST→MNM→KV STUDIO 导入/变量登记/编译/保存五关报告，经 `scripts/kv_studio_deploy.ps1` 编排）
 
@@ -107,30 +117,32 @@
 
 ## 构建、测试和启动
 
-项目目标框架 net8.0；本机使用 SDK 10 验证（缺 .NET 8 运行时时用 `DOTNET_ROLL_FORWARD=Major` 运行测试）。GX Works3 探针是独立的 .NET Framework 4.8 x86 工程。
+主工程目标框架为 `net8.0`，GX Works3 探针（`src/PlcMcp.GxWorks3.Worker`，`net48` x86）亦已纳入 `PlcMcp.slnx`（运行时作为独立探针进程启动）。由于 `.slnx` 解决方案格式需要 `.NET SDK 9.0.200+` / `10.0.x`（`.NET 8 SDK` 不支持 `.slnx`），本机使用 SDK 10 验证（缺 `.NET 8` 运行时时用 `DOTNET_ROLL_FORWARD=Major` 运行测试）；GitHub Actions CI（`.github/workflows/ci.yml`）在 `windows-latest` 上同时安装 `.NET 10 SDK`（用于构建/测试 `PlcMcp.slnx`）与 `.NET 8`（提供 `net8.0` 运行时以直接执行测试）执行 `Release` 构建与测试。
+
+在仓库根目录执行：
 
 ```cmd
-dotnet build D:\PLCMCP\PlcMcp.slnx -c Release
-dotnet test D:\PLCMCP\PlcMcp.slnx -c Release
-dotnet D:\PLCMCP\src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll
+dotnet build PlcMcp.slnx -c Release
+dotnet test PlcMcp.slnx -c Release
+dotnet src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll
 ```
 
-测试：全量通过 / 0 失败（含 6 个环境门控用例；`PLCMCP_LOCAL_SIMULATOR=1` 时在本机执行汇川真实链路：生成→打开→编译→下载→RUN→监视）。各厂商验证链（GX Works3 探针、CODESYS ScriptEngine、汇川注入桥）均在对应真实安装上做过 handshake/doctor 实证。
+测试：全量通过 / 0 失败（含环境门控用例；`PLCMCP_LOCAL_SIMULATOR=1` 时在本机执行汇川真实链路：生成→打开→编译→下载→RUN→监视）。各厂商验证链（GX Works3 探针、CODESYS ScriptEngine、汇川注入桥）均在对应真实安装上做过 handshake/doctor 实证。
 
-原生工具（汇川 x86 注入桥、通信栈垫片、CryptoHost）：见 [tools/AutoShopInjectBridge/README.md](tools/AutoShopInjectBridge/README.md) 与 [tools/AutoShopNativeBridge/README.md](tools/AutoShopNativeBridge/README.md)，VS2022 v143 x86 构建，二进制产物不入仓库。
+原生工具（汇川 x86 注入桥、通信栈垫片、CryptoHost）：见 [tools/AutoShopInjectBridge/README.md](tools/AutoShopInjectBridge/README.md) 与 [tools/AutoShopNativeBridge/README.md](tools/AutoShopNativeBridge/README.md)，VS2022 v143 x86 构建，二进制产物不入仓库（未纳入 `PlcMcp.slnx` 与托管 CI）。
 
-Keyence 辅助工具：KV STUDIO UIA 扫描/单发操作工具 kv-uia 已入库 [tools/kv-uia/README.md](tools/kv-uia/README.md)（net48，二进制产物不入仓库）。
+Keyence 辅助工具：KV STUDIO UIA 扫描/单发操作工具 kv-uia 已入库 [tools/kv-uia/README.md](tools/kv-uia/README.md)（`net48`，未纳入 `PlcMcp.slnx`，二进制产物不入仓库）。该工程依赖 Windows GAC 中的 `UIAutomationClient`/`UIAutomationTypes` 与 `.NET Framework 4.8` targeting pack，因此 CI 在 `windows-latest` 上通过 VS MSBuild 单独构建（`msbuild tools/kv-uia/kv-uia.csproj -restore -p:Configuration=Release`），不支持 Linux/macOS runner。
 
-无参数启动只加载模拟目标和基础 MCP 工具，不建立 PLC 网络连接。配置错误会直接退出，不静默回退到模拟目标。
+无参数启动只加载 5 个模拟目标（Siemens、Omron、Mitsubishi、Inovance、Keyence）和基础 MCP 工具，不建立 PLC 网络连接。配置错误会直接退出，不静默回退到模拟目标。
 
-MCP 客户端配置示例（只作示例，不会自动修改客户端设置）：
+MCP 客户端配置示例（只作示例，不会自动修改客户端设置；将 `<path-to-repo>` 替换为本机仓库绝对路径）：
 
 ```json
 {
   "mcpServers": {
     "plc-mcp": {
       "command": "dotnet",
-      "args": ["D:\\PLCMCP\\src\\PlcMcp.Server\\bin\\Release\\net8.0\\PlcMcp.Server.dll"]
+      "args": ["<path-to-repo>\\src\\PlcMcp.Server\\bin\\Release\\net8.0\\PlcMcp.Server.dll"]
     }
   }
 }
@@ -144,15 +156,16 @@ MCP 客户端配置示例（只作示例，不会自动修改客户端设置）�
 - FINS：仅本地网络 TCP，32/64 位变量显式设置 byteOrder；没有 UDP、EM bank 或跨网路由配置。
 - SLMP：仅 binary 3E、本地站；X/Y/W/B 号码按十六进制，D/R/M 按十进制。
 - Modbus：`HR100` 是零基保持寄存器 100；32/64 位值要求 byteOrder。
-- Keyence：支持 8501 上位链路 ASCII 协议（`KvHostLinkTcp` 或 `KvCommTcp:8501`）与 8500 ACL 二进制（`KvCommTcp:8500`）；DM 软元件 16 位字读写（RD/RDS/WR，回环校准通过）。
+- Keyence：支持 8501 上位链路 ASCII 协议（`KvHostLinkTcp` 或 `KvCommTcp:8501`）与 8500 ACL 二进制（`KvCommTcp:8500`）；DM 软元件 16 位字读取（RD/RDS，回环校准通过）。物理 HostLink 写入口关闭。
 - Inovance：软元件 D/R/M/X/Y/S/T/C/DD 经显式映射表（H5U/H3U）转换，不做隐式换算；32/64 位值必须显式 byteOrder；`C` 前缀在汇川目标上按计数器软元件解析。
+- OPC UA：`transport: "OpcUa"`（默认端口 4840），标签 `nativeAddress` 填 NodeId，只读示例见 [profiles/opcua.example.json](profiles/opcua.example.json)；匿名身份、每批独立会话；`opcUaUseSecurity` 默认 `true`，即要求安全 endpoint，服务端解析到未加密 endpoint 时直接失败；服务器证书必须预先加入本机信任库（PKI 根默认 `%LOCALAPPDATA%\PlcMcp\opcua-pki`，可用环境变量 `PLCMCP_OPCUA_PKI_ROOT` 重定向），未知证书以 `OPCUA_CERTIFICATE_UNTRUSTED` 失败而不是自动降级；`plc_opcua_browse` 从 ObjectsFolder（默认 `nodeId: "i=85"`）在线发现 NodeId/DataType（`maxDepth` 默认 1、上限 4；`maxNodes` 默认 100、上限 500；节点预算用尽时回报 `truncated`），只返回节点结构而不读取 Value，完整工作流见 [docs/usage.md](docs/usage.md) 第 3.1 节；不支持写、订阅与用户名/证书身份认证会话。
 - byteOrder：BigEndian/ABCD、LittleEndian/DCBA、WordSwap/CDAB、ByteSwap/BADC。
 
 每批最多 128 个标签；单次网络读超时 100～30000 ms，默认 3000 ms，超时关闭该连接，不自动重复写或重复提交。
 
 ## 治理与安全声明
 
-- 物理写/下载/强制/RUN-STOP 默认全部关闭；打开需显式开关（如 `--autoshop-allow-physical-*`）+ 审批；汇川动作仅 127.0.0.1 回环（模拟器）可自动放行。
+- 物理写/下载/强制/RUN-STOP 默认全部关闭；打开需显式开关和动作级审批。AutoShop 非回环寄存器写还要求宿主提供外部签名、人类 attestation 与一次性 replay 验证器；当前 CLI 未配置该 provider，因此非回环写始终 fail-closed。汇川下载/RUN-STOP 仍硬限 127.0.0.1 回环模拟器。
 - 各厂商接口均以证据为准：安装探测不等于授权、编译能力或实际设备兼容性；逆向所得接口（汇川）无厂商背书、版本锁定 4.12.0.2。
 - `approvalToken` 只是模拟计划消费令牌，不构成人工身份认证；计划最长 5 分钟，正确/错误 token 的一次尝试都会消费计划。
 - 每项写入前记录 `write_intent`，成功后记录 `write_tag`；逐标签执行不保证整批原子提交。

@@ -19,6 +19,8 @@
   <OutDir>\kv-deploy-result.json (UTF-8, 契约见 spec), <OutDir>\kv-deploy-run.log (UTF-8 全转录),
   <OutDir>\compile_result_copied.txt (真实执行且抓取成功时).
   stdout 末行: "KV-DEPLOY-RESULT <exitcode> import=I variables=V compile=C persist=P".
+  kv-deploy-result.json 回显 dryRun (实际生效模式, 含未授权降级) 与 allowKvs; C# 编排层校验
+  该回显与请求一致, 不一致 (如假脚本/静默降级) 一律不得报告真实部署 PASS.
 .NOTES
   scriptVersion 1.0.0。已知 kv-uia 局限 (只按 Name 正则匹配, 不暴露 AutomationId/AccessKey/
   AcceleratorKey/焦点元素/右键坐标): 打开对话框文件名框走 ^a ^v {ENTER} 剪贴板兜底 (B 节 fallback);
@@ -84,6 +86,7 @@ function Write-ResultFile([int]$code) {
         projectDir    = $script:ProjDirFull
         moduleName    = $ModuleName
         dryRun        = [bool]$script:DryRunEffective
+        allowKvs      = [bool]$AllowKvs
         gates         = [ordered]@{ import = $script:GateImport; variables = $script:GateVars; compile = $script:GateCompile; persist = $script:GatePersist }
         compile       = $script:Compile
         importDetail  = $script:ImportDetail
@@ -742,10 +745,11 @@ try {
 
     # ---------------- 3. dry-run 判定 (安全第一: 无 -AllowKvs 一律干跑)
     if ($DryRun) {
-        Add-Message 'DryRun: 仅做环境/参数校验, 不触碰 KV STUDIO'
+        if ($AllowKvs) { Add-Message 'DryRun: -DryRun 与 -AllowKvs 同时传入, 干跑优先, 不触碰 KV STUDIO' }
+        else { Add-Message 'DryRun: 仅做环境/参数校验, 不触碰 KV STUDIO' }
     } elseif (-not $AllowKvs) {
         $script:DryRunEffective = $true
-        Add-Message '未授权真实操作: 未传 -AllowKvs, 按 dry-run 模式执行'
+        Add-Message '未授权真实操作: 未传 -AllowKvs, 按 dry-run 模式执行 (调用方契约: 真实部署必须显式 -AllowKvs)'
     }
     if ($script:DryRunEffective) {
         $steps = @(

@@ -6,16 +6,17 @@ namespace PlcMcp.Tests;
 public class PlcRuntimeIntegrationTests
 {
     [Fact]
-    public void Composition_InitializesSuccessfullyWithFourTargets()
+    public void Composition_InitializesSuccessfullyWithFiveTargets()
     {
         var host = DefaultPlcComposition.Create();
         var targets = host.Service.ListTargets();
 
-        Assert.Equal(4, targets.Count);
+        Assert.Equal(5, targets.Count);
         Assert.Contains(targets, t => t.Id == "sim-siemens");
         Assert.Contains(targets, t => t.Id == "sim-omron");
         Assert.Contains(targets, t => t.Id == "sim-mitsubishi");
         Assert.Contains(targets, t => t.Id == "sim-inovance");
+        Assert.Contains(targets, t => t.Id == "sim-keyence");
     }
 
     [Theory]
@@ -23,6 +24,7 @@ public class PlcRuntimeIntegrationTests
     [InlineData("sim-omron")]
     [InlineData("sim-mitsubishi")]
     [InlineData("sim-inovance")]
+    [InlineData("sim-keyence")]
     public async Task Service_CanProbeAndReadTargetTags(string targetId)
     {
         var host = DefaultPlcComposition.Create();

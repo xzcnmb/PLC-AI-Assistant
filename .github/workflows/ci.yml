@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Windows Build & Test (.NET 8 + net48)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # .slnx requires .NET SDK 9.0.200+ (verified locally with SDK 10); .NET 8 SDK
+      # does not support .slnx. Install 8.0.x alongside 10.0.x so the .NET 8
+      # shared runtime is available for net8.0 tests without roll-forward.
+      - name: Setup .NET 10 SDK (.slnx) and .NET 8 (net8.0 runtime)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Show .NET SDKs and runtimes
+        run: |
+          dotnet --list-sdks
+          dotnet --list-runtimes
+
+      - name: Restore PlcMcp.slnx
+        run: dotnet restore PlcMcp.slnx
+
+      - name: Build PlcMcp.slnx (Release)
+        run: dotnet build PlcMcp.slnx -c Release --no-restore
+
+      - name: Test PlcMcp.slnx (Release)
+        run: dotnet test PlcMcp.slnx -c Release --no-build --verbosity normal
+
+      # tools/kv-uia/kv-uia.csproj is standalone (outside PlcMcp.slnx), targets net48,
+      # and references UIAutomationClient / UIAutomationTypes from the Windows GAC.
+      # It requires a Windows runner with the .NET Framework 4.8 targeting pack and VS MSBuild.
+      - name: Setup VS MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build standalone tools/kv-uia/kv-uia.csproj (net48, Release)
+        run: msbuild tools/kv-uia/kv-uia.csproj -restore -p:Configuration=Release -v:minimal

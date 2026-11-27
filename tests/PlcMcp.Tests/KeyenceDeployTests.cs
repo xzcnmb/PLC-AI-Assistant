@@ -51,7 +51,8 @@ public sealed class KeyenceDeployTests : IDisposable
         string source = "sw := TRUE;\r\nresult := sw AND flag;",
         int deviceCode = 60,
         IReadOnlyList<KeyenceDeployVariable>? variables = null,
-        bool dryRun = false)
+        bool dryRun = false,
+        bool allowKvs = false)
         => new()
         {
             Source = source,
@@ -63,7 +64,8 @@ public sealed class KeyenceDeployTests : IDisposable
             ScriptPath = scriptPath,
             KvsExe = kvsExe,
             Variables = variables,
-            DryRun = dryRun
+            DryRun = dryRun,
+            AllowKvs = allowKvs
         };
 
     // Fake Kvs.exe lives in its own directory: putting it inside the project directory would
@@ -287,7 +289,7 @@ public sealed class KeyenceDeployTests : IDisposable
         // hard failure. (Designators on the LEFT of ':=' are rejected outright by the
         // MNM precheck; see KeyenceMnmGeneratorTests.)
         var report = await deploy.RunAsync(
-            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, source: "sw := DM100;"));
+            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, source: "sw := DM100;", allowKvs: true));
 
         Assert.Contains(report.Warnings, w => w.Contains("Bare device designator", StringComparison.Ordinal));
         Assert.Equal(1, runner.Calls);
@@ -402,6 +404,27 @@ public sealed class KeyenceDeployTests : IDisposable
         Assert.Equal("45", arguments[13]);
         Assert.Equal("-OutDir", arguments[14]);
         Assert.Equal("-DryRun", arguments[^1]);
+    }
+
+    [Fact]
+    public void BuildArguments_AllowKvs_OnlyForAuthorizedRealRun()
+    {
+        // Default (allowKvs=false): never carries -AllowKvs.
+        var unauthorized = MakeRequest(@"C:\p", @"C:\o", @"C:\s.ps1");
+        Assert.DoesNotContain("-AllowKvs", KeyenceDeployProgram.BuildArguments(
+            unauthorized, @"C:\o\MotorCtl.mnm", @"C:\o"));
+
+        // Authorized real run: -AllowKvs is appended as the trailing switch.
+        var authorized = MakeRequest(@"C:\p", @"C:\o", @"C:\s.ps1") with { AllowKvs = true };
+        var arguments = KeyenceDeployProgram.BuildArguments(authorized, @"C:\o\MotorCtl.mnm", @"C:\o");
+        Assert.Equal("-AllowKvs", arguments[^1]);
+        Assert.DoesNotContain("-DryRun", arguments);
+
+        // Dry run never carries -AllowKvs even when the flag is set (dry-run wins).
+        var dryAuthorized = authorized with { DryRun = true };
+        var dryArguments = KeyenceDeployProgram.BuildArguments(dryAuthorized, @"C:\o\MotorCtl.mnm", @"C:\o");
+        Assert.Contains("-DryRun", dryArguments);
+        Assert.DoesNotContain("-AllowKvs", dryArguments);
     }
 
     [Fact]
@@ -586,7 +609,7 @@ public sealed class KeyenceDeployTests : IDisposable
         });
 
         var deploy = new KeyenceDeployProgram(runner);
-        var report = await deploy.RunAsync(MakeRequest(projectDir, outDir, script, kvsExe: kvs));
+        var report = await deploy.RunAsync(MakeRequest(projectDir, outDir, script, kvsExe: kvs, allowKvs: true));
 
         Assert.True(report.Passed);
         Assert.Equal(0, report.ExitCode);
@@ -629,7 +652,7 @@ public sealed class KeyenceDeployTests : IDisposable
                 persist: "FAIL")
         });
 
-        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
 
         Assert.False(report.Passed);
         Assert.Equal(30, report.ExitCode);
@@ -653,7 +676,7 @@ public sealed class KeyenceDeployTests : IDisposable
 
         // Script claims changed=true but touches nothing: fingerprint says unchanged.
         var runner = new FakeKvDeployRunner(() => new FakePlan { ExitCode = 0, ResultJson = BuildResultJson(changed: true) });
-        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
 
         Assert.True(report.Passed); // script result stays authoritative
         Assert.Contains(report.Messages, m => m.Contains("disagrees", StringComparison.Ordinal));
@@ -668,7 +691,7 @@ public sealed class KeyenceDeployTests : IDisposable
         var deploy = new KeyenceDeployProgram(runner);
 
         var report = await deploy.RunAsync(
-            MakeRequest(projectDir, CreateTempDir(), @"C:\definitely\not\here\kv_studio_deploy.ps1"));
+            MakeRequest(projectDir, CreateTempDir(), @"C:\definitely\not\here\kv_studio_deploy.ps1", allowKvs: true));
 
         Assert.False(report.Passed);
         Assert.Equal("KV_DEPLOY_SCRIPT_MISSING", report.FatalError);
@@ -689,7 +712,7 @@ public sealed class KeyenceDeployTests : IDisposable
 
         var missingKvs = Path.Combine(CreateTempDir(), "missing.exe");
         var report = await deploy.RunAsync(
-            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: missingKvs));
+            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: missingKvs, allowKvs: true));
 
         Assert.False(report.Passed);
         Assert.Equal("KV_DEPLOY_KVS_MISSING", report.FatalError);
@@ -716,7 +739,7 @@ public sealed class KeyenceDeployTests : IDisposable
         // The fake models the wall-clock overrun: the process was killed, so the runner
         // reports TimedOut with no exit code and no result file.
         var runner = new FakeKvDeployRunner(() => new FakePlan { TimedOut = true, Stdout = "" });
-        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
 
         Assert.False(report.Passed);
         Assert.Null(report.ExitCode);
@@ -739,7 +762,7 @@ public sealed class KeyenceDeployTests : IDisposable
 
         // Exit 10 (import FAIL) with no JSON and no summary line at all.
         var runner = new FakeKvDeployRunner(() => new FakePlan { ExitCode = 10, Stdout = "boom" });
-        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
 
         Assert.False(report.Passed);
         Assert.StartsWith("KV_DEPLOY_IMPORT_FAIL", report.FatalError);
@@ -766,10 +789,39 @@ public sealed class KeyenceDeployTests : IDisposable
             ResultJson = "{ this is not json",
             Stdout = "KV-DEPLOY-RESULT 0 import=PASS variables=PASS compile=PASS persist=PASS"
         });
-        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
 
         Assert.Contains(report.Messages, m => m.Contains("not valid JSON", StringComparison.Ordinal));
-        Assert.True(report.Passed); // the summary line carries the gates through
+        Assert.StartsWith("KV_DEPLOY_DRYRUN_UNVERIFIED", report.FatalError);
+        Assert.False(report.Passed); // gate summaries cannot prove which mode actually ran
+        Assert.Equal("FAIL", report.OutcomeOf("import"));
+        Assert.Equal("FAIL", report.OutcomeOf("persist"));
+    }
+
+    [Fact]
+    public async Task EndToEnd_ResultJsonMissingDryRunEcho_NeverPasses()
+    {
+        var projectDir = CreateTempDir();
+        File.WriteAllText(Path.Combine(projectDir, "test.kpr"), "stub");
+        var script = Path.Combine(CreateTempDir(), "s.ps1");
+        File.WriteAllText(script, "#fake");
+        var kvs = CreateFakeKvs();
+
+        string resultWithoutMode = BuildResultJson()
+            .Replace("\"dryRun\":false,", string.Empty, StringComparison.Ordinal);
+        var runner = new FakeKvDeployRunner(() => new FakePlan
+        {
+            ExitCode = 0,
+            ResultJson = resultWithoutMode,
+            Stdout = "KV-DEPLOY-RESULT 0 import=PASS variables=PASS compile=PASS persist=PASS"
+        });
+        var report = await new KeyenceDeployProgram(runner).RunAsync(
+            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
+
+        Assert.False(report.Passed);
+        Assert.StartsWith("KV_DEPLOY_DRYRUN_UNVERIFIED", report.FatalError);
+        Assert.Equal("FAIL", report.OutcomeOf("import"));
+        Assert.Equal("FAIL", report.OutcomeOf("persist"));
     }
 
     [Fact]
@@ -784,7 +836,7 @@ public sealed class KeyenceDeployTests : IDisposable
 
         var runner = new FakeKvDeployRunner(() => new FakePlan { ExitCode = 0, ResultJson = BuildResultJson() });
         var request = MakeRequest(projectDir, outDir, script, kvsExe: kvs,
-            variables: [new KeyenceDeployVariable("sw", "BOOL"), new KeyenceDeployVariable("result", "BOOL")]);
+            variables: [new KeyenceDeployVariable("sw", "BOOL"), new KeyenceDeployVariable("result", "BOOL")], allowKvs: true);
         var report = await new KeyenceDeployProgram(runner).RunAsync(request);
 
         Assert.True(report.Passed);
@@ -810,11 +862,112 @@ public sealed class KeyenceDeployTests : IDisposable
             Stdout = "",
             ResultJson = BuildResultJson(omitGates: true, omitCompile: true)
         });
-        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+        var report = await new KeyenceDeployProgram(runner).RunAsync(MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
 
         Assert.False(report.Passed);
         Assert.Equal("FAIL", report.OutcomeOf("import"));
         Assert.Contains(report.Messages, m => m.Contains("contract violated", StringComparison.Ordinal));
+    }
+
+    // ---------------- Authorization gate: real run requires explicit allowKvs ----------------
+
+    [Fact]
+    public async Task RunAsync_RealRunWithoutAllowKvs_RejectedBeforeScript()
+    {
+        var projectDir = CreateTempDir();
+        File.WriteAllText(Path.Combine(projectDir, "test.kpr"), "stub");
+        var script = Path.Combine(CreateTempDir(), "s.ps1");
+        File.WriteAllText(script, "#fake");
+        var kvs = CreateFakeKvs();
+        var runner = new FakeKvDeployRunner();
+
+        // dryRun=false + allowKvs=false (default): must refuse before the IDE is touched,
+        // report "not executed" and never pass - even when Kvs.exe exists.
+        var report = await new KeyenceDeployProgram(runner).RunAsync(
+            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+
+        Assert.False(report.Passed);
+        Assert.StartsWith("KV_DEPLOY_NOT_AUTHORIZED", report.FatalError);
+        Assert.Null(report.ExitCode);
+        Assert.Equal(0, runner.Calls);                       // script never spawned
+        Assert.Equal("PASS", report.OutcomeOf("mnm"));       // offline gate 1 really ran
+        Assert.Null(report.OutcomeOf("import"));             // gates 2-5: never attempted
+        Assert.Null(report.OutcomeOf("persist"));
+        Assert.Contains(report.Messages, m => m.Contains("部署未执行", StringComparison.Ordinal));
+        Assert.Contains(report.Messages, m => m.Contains("allowKvs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task EndToEnd_AuthorizedRealRun_ForwardsAllowKvsSwitch_AndPasses()
+    {
+        var projectDir = CreateTempDir();
+        File.WriteAllText(Path.Combine(projectDir, "test.kpr"), "stub");
+        var script = Path.Combine(CreateTempDir(), "s.ps1");
+        File.WriteAllText(script, "#fake");
+        var kvs = CreateFakeKvs();
+
+        var runner = new FakeKvDeployRunner(() => new FakePlan { ExitCode = 0, ResultJson = BuildResultJson(dryRun: false) });
+        var report = await new KeyenceDeployProgram(runner).RunAsync(
+            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
+
+        Assert.True(report.Passed);
+        Assert.Equal(1, runner.Calls);
+        Assert.Contains("-AllowKvs", runner.LastArguments!);  // authorization is forwarded to the script
+    }
+
+    // ---------------- dryRun echo cross-check: a downgraded/faked run can never PASS ----------------
+
+    [Fact]
+    public async Task EndToEnd_RealRun_ScriptEchoesDryRunTrue_NeverPasses()
+    {
+        var projectDir = CreateTempDir();
+        File.WriteAllText(Path.Combine(projectDir, "test.kpr"), "stub");
+        var script = Path.Combine(CreateTempDir(), "s.ps1");
+        File.WriteAllText(script, "#fake");
+        var kvs = CreateFakeKvs();
+
+        // A fake/downgraded script: exit 0, all gates "PASS", but the result echoes
+        // dryRun=true for a real (dryRun=false) request. The report must refuse success.
+        var runner = new FakeKvDeployRunner(() => new FakePlan
+        {
+            ExitCode = 0,
+            Stdout = "KV-DEPLOY-RESULT 0 import=PASS variables=PASS compile=PASS persist=PASS",
+            ResultJson = BuildResultJson(dryRun: true)
+        });
+        var report = await new KeyenceDeployProgram(runner).RunAsync(
+            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
+
+        Assert.False(report.Passed);
+        Assert.StartsWith("KV_DEPLOY_DRYRUN_MISMATCH", report.FatalError);
+        Assert.Contains(report.Messages, m => m.Contains("KV_DEPLOY_DRYRUN_MISMATCH", StringComparison.Ordinal));
+        Assert.Contains(report.Messages, m => m.Contains("echoes dryRun=true", StringComparison.Ordinal));
+        Assert.Equal("FAIL", report.OutcomeOf("import"));
+        Assert.Equal("FAIL", report.OutcomeOf("compile"));
+        Assert.Equal("FAIL", report.OutcomeOf("persist"));   // PASS claims downgraded
+    }
+
+    [Fact]
+    public async Task EndToEnd_DryRunRequest_ScriptEchoesDryRunFalse_NeverPasses()
+    {
+        var projectDir = CreateTempDir();
+        File.WriteAllText(Path.Combine(projectDir, "test.kpr"), "stub");
+        var script = Path.Combine(CreateTempDir(), "s.ps1");
+        File.WriteAllText(script, "#fake");
+        var kvs = CreateFakeKvs();
+
+        // Inverse mismatch: a dry run was requested but the script claims a real IDE run.
+        var runner = new FakeKvDeployRunner(() => new FakePlan
+        {
+            ExitCode = 0,
+            Stdout = "KV-DEPLOY-RESULT 0 import=PASS variables=PASS compile=PASS persist=PASS",
+            ResultJson = BuildResultJson(dryRun: false)
+        });
+        var report = await new KeyenceDeployProgram(runner).RunAsync(
+            MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, dryRun: true));
+
+        Assert.False(report.Passed);
+        Assert.StartsWith("KV_DEPLOY_DRYRUN_MISMATCH", report.FatalError);
+        Assert.Equal("FAIL", report.OutcomeOf("persist"));
     }
 
     // ---------------- Real powershell subprocess (contract-conforming fake script, no KV STUDIO) ----------------
@@ -829,7 +982,8 @@ public sealed class KeyenceDeployTests : IDisposable
           [string]$KvUia,
           [int]$WaitCompileSeconds = 40,
           [string]$OutDir,
-          [switch]$DryRun)
+          [switch]$DryRun,
+          [switch]$AllowKvs)
 
         if (-not (Test-Path -LiteralPath $MnmPath)) { Write-Error 'mnm missing'; exit 1 }
         $dir = if ($OutDir) { $OutDir } else { $env:TEMP }
@@ -852,6 +1006,7 @@ public sealed class KeyenceDeployTests : IDisposable
             projectDir    = $ProjectDir
             moduleName    = $ModuleName
             dryRun        = [bool]$DryRun
+            allowKvs      = [bool]$AllowKvs
             gates         = $gates
             compile       = $compile
             importDetail  = @{ moduleFoundInTree = $true; dialogs = @() }
@@ -891,7 +1046,7 @@ public sealed class KeyenceDeployTests : IDisposable
 
         // Default production runner (ProcessKvDeployRunner) against the temporary fake script.
         var deploy = new KeyenceDeployProgram();
-        var report = await deploy.RunAsync(MakeRequest(projectDir, outDir, script, kvsExe: kvs));
+        var report = await deploy.RunAsync(MakeRequest(projectDir, outDir, script, kvsExe: kvs, allowKvs: true));
 
         Assert.True(report.Passed);
         Assert.Equal(0, report.ExitCode);
@@ -918,7 +1073,7 @@ public sealed class KeyenceDeployTests : IDisposable
         try
         {
             var report = await new KeyenceDeployProgram().RunAsync(
-                MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs));
+                MakeRequest(projectDir, CreateTempDir(), script, kvsExe: kvs, allowKvs: true));
 
             Assert.False(report.Passed);
             Assert.Equal(30, report.ExitCode);
@@ -982,6 +1137,29 @@ public sealed class KeyenceDeployTests : IDisposable
     }
 
     [Fact]
+    public async Task Router_Handler_NonBooleanDeploymentFlagsAreRejected()
+    {
+        var router = new McpToolRouter(DefaultPlcComposition.Create(), new ServerGovernanceServices(
+            CreateTempDir(),
+            keyenceDeployOptions: new KeyenceDeployOptions(),
+            kvDeployRunner: new FakeKvDeployRunner()));
+
+        using var args = JsonDocument.Parse(
+            "{\"source\":\"a := TRUE;\",\"moduleName\":\"MotorCtl\",\"deviceCode\":60," +
+            "\"projectDir\":\"C:\\\\proj\",\"dryRun\":\"true\",\"allowKvs\":false}");
+        var node = CallToNode(await router.CallToolAsync("plc_keyence_deploy_program", args.RootElement, CancellationToken.None));
+        Assert.True(node["isError"]!.GetValue<bool>());
+        Assert.Contains("dryRun", FirstTextContent(node), StringComparison.Ordinal);
+
+        using var allowArgs = JsonDocument.Parse(
+            "{\"source\":\"a := TRUE;\",\"moduleName\":\"MotorCtl\",\"deviceCode\":60," +
+            "\"projectDir\":\"C:\\\\proj\",\"dryRun\":true,\"allowKvs\":\"true\"}");
+        var allowNode = CallToNode(await router.CallToolAsync("plc_keyence_deploy_program", allowArgs.RootElement, CancellationToken.None));
+        Assert.True(allowNode["isError"]!.GetValue<bool>());
+        Assert.Contains("allowKvs", FirstTextContent(allowNode), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Router_Handler_DryRun_EndToEndThroughMcp()
     {
         var projectDir = CreateTempDir();
@@ -1011,6 +1189,63 @@ public sealed class KeyenceDeployTests : IDisposable
         Assert.Equal(1, runner.Calls);
         var tsv = Path.Combine(outDir, "MotorCtl-variables.tsv");
         Assert.True(File.Exists(tsv));
+    }
+
+    [Fact]
+    public async Task Router_Handler_RealRunWithoutAllowKvs_RejectedNotExecuted()
+    {
+        var projectDir = CreateTempDir();
+        File.WriteAllText(Path.Combine(projectDir, "test.kpr"), "stub");
+        var outDir = CreateTempDir();
+        var script = Path.Combine(CreateTempDir(), "kv_studio_deploy.ps1");
+        File.WriteAllText(script, "#fake");
+        var kvs = CreateFakeKvs();
+
+        var runner = new FakeKvDeployRunner();
+        var router = new McpToolRouter(DefaultPlcComposition.Create(), new ServerGovernanceServices(
+            CreateTempDir(),
+            keyenceDeployOptions: new KeyenceDeployOptions { ScriptPath = script, KvsExe = kvs },
+            kvDeployRunner: runner));
+
+        using var args = JsonDocument.Parse(
+            "{\"source\":\"sw := TRUE;\",\"moduleName\":\"MotorCtl\",\"deviceCode\":60," +
+            $"\"projectDir\":\"{JsonEscape(projectDir)}\",\"outDir\":\"{JsonEscape(outDir)}\",\"dryRun\":false}}");
+        var node = CallToNode(await router.CallToolAsync("plc_keyence_deploy_program", args.RootElement, CancellationToken.None));
+
+        Assert.False(node["isError"]!.GetValue<bool>());
+        var payload = JsonNode.Parse(FirstTextContent(node))!;
+        Assert.False(payload["passed"]!.GetValue<bool>());
+        Assert.Contains("KV_DEPLOY_NOT_AUTHORIZED", payload["fatalError"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains(payload["messages"]!.AsArray(), m => m!.GetValue<string>().Contains("allowKvs", StringComparison.Ordinal));
+        Assert.Equal(0, runner.Calls); // never touched the script, never touched the IDE
+    }
+
+    [Fact]
+    public async Task Router_Handler_AllowKvsTrue_ForwardedToEndToEnd()
+    {
+        var projectDir = CreateTempDir();
+        File.WriteAllText(Path.Combine(projectDir, "test.kpr"), "stub");
+        var outDir = CreateTempDir();
+        var script = Path.Combine(CreateTempDir(), "kv_studio_deploy.ps1");
+        File.WriteAllText(script, "#fake");
+        var kvs = CreateFakeKvs();
+
+        var runner = new FakeKvDeployRunner(() => new FakePlan { ExitCode = 0, ResultJson = BuildResultJson(dryRun: false) });
+        var router = new McpToolRouter(DefaultPlcComposition.Create(), new ServerGovernanceServices(
+            CreateTempDir(),
+            keyenceDeployOptions: new KeyenceDeployOptions { ScriptPath = script, KvsExe = kvs },
+            kvDeployRunner: runner));
+
+        using var args = JsonDocument.Parse(
+            "{\"source\":\"sw := TRUE;\",\"moduleName\":\"MotorCtl\",\"deviceCode\":60," +
+            $"\"projectDir\":\"{JsonEscape(projectDir)}\",\"outDir\":\"{JsonEscape(outDir)}\",\"dryRun\":false,\"allowKvs\":true}}");
+        var node = CallToNode(await router.CallToolAsync("plc_keyence_deploy_program", args.RootElement, CancellationToken.None));
+
+        Assert.False(node["isError"]!.GetValue<bool>());
+        var payload = JsonNode.Parse(FirstTextContent(node))!;
+        Assert.True(payload["passed"]!.GetValue<bool>());
+        Assert.Equal(1, runner.Calls);
+        Assert.Contains("-AllowKvs", runner.LastArguments!);
     }
 
     private static string JsonEscape(string path) => path.Replace("\\", "\\\\");
@@ -1063,7 +1298,8 @@ public sealed class KeyenceDeployTests : IDisposable
             DeviceCode = 60,
             ProjectDir = projectDir,
             Variables = [new KeyenceDeployVariable("sw", "BOOL")],
-            WaitCompileSeconds = 60
+            WaitCompileSeconds = 60,
+            AllowKvs = true   // live smoke is an explicitly authorized real run (env-gated)
         });
 
         Assert.NotNull(report.Stages["mnm"]);

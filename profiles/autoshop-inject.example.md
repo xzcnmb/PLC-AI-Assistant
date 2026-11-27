@@ -19,10 +19,10 @@
 {
   "tool": "plc_autoshop_generate_project",
   "arguments": {
-    "projectDir": "D:\\PLCProjects\\e4demo",
+    "projectDir": "<path-to-projects>\\e4demo",
     "model": "H3U",
     "projectName": "e4demo",
-    "sourceHcpp": "C:\\Users\\you\\AppData\\Local\\Temp\\plcmcp-handoff\\Template_A1_copy.hcpp"
+    "sourceHcpp": "<path-to-local-temp>\\plcmcp-handoff\\Template_A1_copy.hcpp"
   }
 }
 ```
@@ -42,7 +42,7 @@
 ```json
 {
   "tool": "plc_autoshop_open_project",
-  "arguments": { "projectDir": "D:\\PLCProjects\\e4demo" }
+  "arguments": { "projectDir": "<path-to-projects>\\e4demo" }
 }
 ```
 

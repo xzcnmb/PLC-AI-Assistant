@@ -6,17 +6,18 @@ namespace PlcMcp.Tests;
 public class VendorCatalogTests
 {
     [Fact]
-    public void CreateDefaultTargets_ContainsAllFourVendors()
+    public void CreateDefaultTargets_ContainsAllFiveImplementedVendorSimulations()
     {
         var targets = VendorCatalog.CreateDefaultTargets();
 
-        Assert.Equal(4, targets.Count);
+        Assert.Equal(5, targets.Count);
 
         var vendors = targets.Select(t => t.Vendor).ToHashSet();
         Assert.Contains(PlcVendor.Siemens, vendors);
         Assert.Contains(PlcVendor.Omron, vendors);
         Assert.Contains(PlcVendor.Mitsubishi, vendors);
         Assert.Contains(PlcVendor.Inovance, vendors);
+        Assert.Contains(PlcVendor.Keyence, vendors);
     }
 
     [Theory]
@@ -24,6 +25,7 @@ public class VendorCatalogTests
     [InlineData("sim-omron", PlcVendor.Omron, "CJ/NJ")]
     [InlineData("sim-mitsubishi", PlcVendor.Mitsubishi, "iQ-F/iQ-R")]
     [InlineData("sim-inovance", PlcVendor.Inovance, "H5U/AM")]
+    [InlineData("sim-keyence", PlcVendor.Keyence, "KV-8000")]
     public void CreateDefaultTargets_SimulatedTargetsAreProperlyConfigured(string expectedId, PlcVendor expectedVendor, string expectedFamily)
     {
         var targets = VendorCatalog.CreateDefaultTargets();
@@ -82,8 +84,12 @@ public class VendorCatalogTests
         Assert.Contains(protocols, p => p.Name == "s7comm" && p.Vendor == PlcVendor.Siemens && p.DefaultPort == 102);
         Assert.Contains(protocols, p => p.Name == "fins" && p.Vendor == PlcVendor.Omron && p.DefaultPort == 9600);
         Assert.Contains(protocols, p => p.Name == "slmp" && p.Vendor == PlcVendor.Mitsubishi && p.DefaultPort == 5000);
-        Assert.Contains(protocols, p => p.Name == "modbus-tcp" && p.Vendor == PlcVendor.Inovance && p.DefaultPort == 502);
-        Assert.Contains(protocols, p => p.Name == "opcua" && p.Vendor == PlcVendor.Generic && p.DefaultPort == 4840 && !p.SupportsRead);
+        Assert.Contains(protocols, p => p.Name == "modbus-tcp" && p.Vendor == PlcVendor.Generic && p.DefaultPort == 502);
+        Assert.Contains(protocols, p => p.Name == "kv-hostlink-tcp" && p.Vendor == PlcVendor.Keyence && p.DefaultPort == 8501 && p.SupportsRead);
+        Assert.Contains(protocols, p => p.Name == "opcua" && p.Vendor == PlcVendor.Generic && p.DefaultPort == 4840 && p.SupportsRead && !p.SupportsWrite);
+        Assert.Contains(protocols, p => p.Name == "ethernet-ip" && p.Vendor == PlcVendor.Rockwell && !p.SupportsRead);
+        Assert.Contains(protocols, p => p.Name == "ads" && p.Vendor == PlcVendor.Beckhoff && !p.SupportsRead);
+        Assert.Contains(protocols, p => p.Name == "mewtocol-tcp" && p.Vendor == PlcVendor.Panasonic && !p.SupportsRead);
         Assert.Contains(protocols, p => p.Name == "simulation" && p.Vendor == PlcVendor.Generic);
 
         // Production protocols are read-only in catalog description

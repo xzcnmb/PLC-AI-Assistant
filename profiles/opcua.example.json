@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "targets": [
+    {
+      "id": "opcua-example-generic",
+      "vendor": "Generic",
+      "family": "OPC UA Server",
+      "model": "replace-with-verified-model",
+      "firmware": "replace-with-verified-version",
+      "description": "OPC UA 只读示例：host、endpointUrl 与全部 NodeId 均为文档保留占位值，未经现场验证；请先用 plc_opcua_browse 从 ObjectsFolder 发现真实 NodeId 再替换 tags[].nativeAddress。仅在本地 OPC Foundation 测试服务器回环通过，无真机台架。",
+      "endpoint": {
+        "host": "192.0.2.50",
+        "port": 4840,
+        "transport": "OpcUa",
+        "timeoutMs": 3000,
+        "endpointUrl": "opc.tcp://192.0.2.50:4840/UA/Example",
+        "opcUaUseSecurity": true
+      },
+      "tags": [
+        {
+          "name": "ProcessRunning",
+          "nativeAddress": "ns=2;s=Demo.Static.Scalar.Boolean",
+          "dataType": "Bool",
+          "canRead": true,
+          "canWrite": false,
+          "description": "占位 NodeId，须替换为 plc_opcua_browse 返回的实际 NodeId"
+        },
+        {
+          "name": "Counter",
+          "nativeAddress": "ns=2;i=1234",
+          "dataType": "Int16",
+          "canRead": true,
+          "canWrite": false,
+          "description": "数值型 NodeId 写法示例；dataType 按浏览到的 DataType 选择"
+        },
+        {
+          "name": "PressureActual",
+          "nativeAddress": "ns=2;s=Demo.Static.Scalar.Float",
+          "dataType": "Real",
+          "unit": "bar",
+          "minimum": 0,
+          "maximum": 10,
+          "canRead": true,
+          "canWrite": false,
+          "description": "量程仅为示例，须按现场标定值填写"
+        },
+        {
+          "name": "RecipeName",
+          "nativeAddress": "ns=2;s=Demo.Static.Scalar.String",
+          "dataType": "String",
+          "canRead": true,
+          "canWrite": false,
+          "description": "字符串节点；Browse 只返回结构，Value 由 plc_read_tags 读取"
+        }
+      ]
+    }
+  ]
+}

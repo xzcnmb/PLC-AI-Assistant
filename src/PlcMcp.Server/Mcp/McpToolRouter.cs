@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PlcMcp.Adapters;
+using PlcMcp.Adapters.Protocols;
 using PlcMcp.Contracts.Models;
 using PlcMcp.Core.Catalog;
 using PlcMcp.Runtime;
@@ -192,7 +193,7 @@ public sealed class McpToolRouter
                     },
                     required = new[] { "projectDir" }
                 }, HandleAutoShopAxisConfigAsync);
-            Register("plc_autoshop_write_register", "Writes one Inovance soft element through Modbus TCP FC5 (single coil: M/X/Y/S/T/C bit devices) or FC6 (single register: D/R word devices) to a CONFIGURED runtime target (targetId) and reads the same address back (FC1/FC3) for closed-loop evidence; the address is mapped through the explicit Inovance soft-element table (no guessing). PHYSICAL WRITES ARE FORBIDDEN BY DEFAULT: only simulation targets on 127.0.0.0/8 hosts (the local H5U software simulator) are writable without the explicit --autoshop-allow-physical-write switch (default OFF; enabling it is an operator decision that still requires approval per the governance policy). Mapping table is an unverified documentation default - align it with the target project before any physical use; the device set follows AutoShop 4.12.0.2 simulator semantics and simulator results never prove hardware behaviour. Reverse-engineered soft-element mapping, no vendor endorsement, version-locked to AutoShop 4.12.0.2.", false, true,
+            Register("plc_autoshop_write_register", "Writes one Inovance soft element through Modbus TCP FC5 (single coil: M/X/Y/S/T/C bit devices) or FC6 (single register: D/R word devices) to a CONFIGURED runtime target (targetId) and reads the same address back (FC1/FC3) for closed-loop evidence; the address is mapped through the explicit Inovance soft-element table (no guessing). PHYSICAL WRITES ARE FORBIDDEN BY DEFAULT: only simulation targets on 127.0.0.0/8 hosts (the local H5U software simulator) are writable without the explicit --autoshop-allow-physical-write switch (default OFF; enabling it is an operator decision). Every non-loopback write ALSO requires approvalBinding: an externally signed, human-attested, one-shot approval whose actionKind is 'AutoShopWriteRegister' and whose projectHash equals the locally computed target/address/value operation digest; a missing, invalid or replayed binding fails closed before any socket is opened. Mapping table is an unverified documentation default - align it with the target project before any physical use; the device set follows AutoShop 4.12.0.2 simulator semantics and simulator results never prove hardware behaviour. Reverse-engineered soft-element mapping, no vendor endorsement, version-locked to AutoShop 4.12.0.2.", false, true,
                 new
                 {
                     type = "object",
@@ -212,6 +213,25 @@ public sealed class McpToolRouter
                         {
                             type = "number",
                             description = "Coil: boolean or 0/1. Register: raw integer 0..65535."
+                        },
+                        approvalBinding = new
+                        {
+                            type = "object",
+                            description = "Optional for loopback simulator writes; REQUIRED for any non-loopback write. Externally issued approval binding (ApprovalBinding) whose targetId/actionKind/projectHash/signature/human attestation are verified and consumed exactly once before socket open. The shipped CLI currently has no external verifier configured, so every non-loopback call fails closed before socket open even when this object is supplied. Do not self-mint this object.",
+                            properties = new
+                            {
+                                approvalId = new { type = "string", description = "External approval id; consumed once to prevent replay." },
+                                targetId = new { type = "string", description = "Must equal the targetId parameter." },
+                                actionKind = new { type = "string", description = "Must be 'AutoShopWriteRegister'." },
+                                projectHash = new { type = "string", description = "SHA256 operation digest of the normalized target/host/port/unit/address/value; bind this to the exact operation." },
+                                approvedBy = new { type = "string", description = "External human approver identity (must not be self/local)." },
+                                issuedAt = new { type = "string", format = "date-time", description = "Approval issue time (ISO 8601)." },
+                                expiresAt = new { type = "string", format = "date-time", description = "Approval expiry time (ISO 8601)." },
+                                signature = new { type = "string", description = "External public-key signature over the canonical approval payload." },
+                                reason = new { type = "string", description = "Optional operator reason for the approval." },
+                                metadata = new { type = "object", description = "External IdP context (e.g. source, nonce, target_serial); required by the verifier." }
+                            },
+                            required = new[] { "approvalId", "targetId", "actionKind", "projectHash", "approvedBy", "issuedAt", "expiresAt", "signature" }
                         }
                     },
                     required = new[] { "targetId", "address", "value" }
@@ -481,7 +501,7 @@ public sealed class McpToolRouter
 
         Register(
             name: "plc_apply_write",
-            description: "Consumes an approved write plan, verifies state hash, and applies changes atomically.",
+            description: "Consumes an approved write plan, verifies state hash, and applies tag writes sequentially (no batch atomicity or automatic rollback).",
             readOnly: false,
             destructive: true,
             schema: new
@@ -528,6 +548,45 @@ public sealed class McpToolRouter
                 required = new[] { "targetId" }
             },
             handler: HandleBrowseSymbolsAsync);
+
+        Register(
+            name: "plc_opcua_browse",
+            description: "Read-only browse of a configured physical OPC UA target's address space. Returns structural node metadata only (NodeId, browse name, display name, node class, data type) - never Node Values, never Method execution, never writes. nodeId is an OPC UA NodeId (default 'i=85' = ObjectsFolder); depth is bounded to 1..4 and the node budget to 1..500 with honest truncation reporting. Invalid arguments, non-OPC-UA targets and unknown targets are rejected before any connection is opened; an untrusted server certificate fails closed (import it into the local trusted store, see plc_doctor / OPCUA_CERTIFICATE_UNTRUSTED).",
+            readOnly: true,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    targetId = new
+                    {
+                        type = "string",
+                        description = "Configured physical OPC UA target identifier; its RuntimeProtocols must contain OpcUa (e.g. 'plc-opcua-line-1'). Simulation targets are rejected."
+                    },
+                    nodeId = new
+                    {
+                        type = "string",
+                        description = "OPC UA NodeId to start browsing from (default 'i=85' = ObjectsFolder)."
+                    },
+                    maxDepth = new
+                    {
+                        type = "integer",
+                        minimum = 1,
+                        maximum = 4,
+                        description = "Browse depth below the start node (default 1)."
+                    },
+                    maxNodes = new
+                    {
+                        type = "integer",
+                        minimum = 1,
+                        maximum = 500,
+                        description = "Maximum number of nodes returned (default 100); truncation is reported, never silently ignored."
+                    }
+                },
+                required = new[] { "targetId" }
+            },
+            handler: HandleOpcUaBrowseAsync);
 
         Register("plc_doctor", "Runs read-only local vendor software and simulator detection.", true, false,
             new { type = "object", properties = new { }, required = Array.Empty<string>() }, HandleDoctorAsync);
@@ -577,7 +636,7 @@ public sealed class McpToolRouter
             HandleKeyenceProjectSnapshotAsync);
         if (_governance.KeyenceDeploy is not null)
         {
-            Register("plc_keyence_deploy_program", "One-step KEYENCE KV STUDIO deploy (behind --keyence-deploy): ST source -> MNM generation (offline red-line prechecks) -> gated PowerShell deployment script (scripts/kv_studio_deploy.ps1 drives KV STUDIO import, variable-table registration, Ctrl+F9 conversion and project save). Returns the five-gate report (mnm/import/variables/compile/persist) with parsed compile errors, messages and file paths; cross-checks persistence with an independent directory fingerprint. Operates only on the passed project directory (use a project copy; the KV STUDIO installation directory is refused); never contacts a PLC, never downloads, never RUN/STOP. The script is owned separately - a missing script is reported as an environment failure, not faked.", false, false,
+            Register("plc_keyence_deploy_program", "One-step KEYENCE KV STUDIO deploy (behind --keyence-deploy): ST source -> MNM generation (offline red-line prechecks) -> gated PowerShell deployment script (scripts/kv_studio_deploy.ps1 drives KV STUDIO import, variable-table registration, Ctrl+F9 conversion and project save). Returns the five-gate report (mnm/import/variables/compile/persist) with parsed compile errors, messages and file paths; cross-checks persistence with an independent directory fingerprint. Operates only on the passed project directory (use a project copy; the KV STUDIO installation directory is refused); never contacts a PLC, never downloads, never RUN/STOP. A real deployment additionally requires allowKvs=true: dryRun=false with allowKvs=false (default) is rejected before the IDE is touched and never reports success, and a script result whose dryRun echo disagrees with the request can never pass. The script is owned separately - a missing script is reported as an environment failure, not faked.", false, false,
                 new { type = "object", properties = new {
                     source = new { type = "string", description = "ST executable statements only - no VAR/PROGRAM/FUNCTION_BLOCK wrappers, no MNM container lines (same red lines as plc_keyence_generate_program)." },
                     moduleName = new { type = "string", description = "^[A-Za-z_][A-Za-z0-9_]{0,47}$" },
@@ -589,7 +648,8 @@ public sealed class McpToolRouter
                     kvUia = new { type = "string", description = "Optional kv-uia.exe path forwarded to the deployment script." },
                     waitCompileSeconds = new { type = "integer", minimum = 5, maximum = 600, description = "Seconds the script waits for the conversion result (default 40)." },
                     outDir = new { type = "string", description = "Absolute output directory for the generated MNM, variables TSV and kv-deploy-result.json (default %TEMP%\\kv-deploy)." },
-                    dryRun = new { type = "boolean", description = "Pass -DryRun to the script: discovery without IDE mutations (default false)." }
+                    dryRun = new { type = "boolean", description = "Pass -DryRun to the script: discovery without IDE mutations (default false)." },
+                    allowKvs = new { type = "boolean", description = "Explicit authorization for the REAL deployment (default false). dryRun=false with allowKvs=false is rejected before the IDE is touched and never reports success; only an authorized real run forwards -AllowKvs to the script." }
                 }, required = new[] { "source", "moduleName", "deviceCode", "projectDir" } },
                 HandleKeyenceDeployProgramAsync);
         }
@@ -713,6 +773,42 @@ public sealed class McpToolRouter
     private Task<object> HandleBrowseSymbolsAsync(JsonElement args, CancellationToken cancellationToken)
     {
         return HandleListTagsAsync(args, cancellationToken);
+    }
+
+    /// <summary>
+    /// Read-only OPC UA address-space browse. Every argument (target transport, NodeId type,
+    /// depth/node budget) is validated here before the adapter may open a session; the browse
+    /// result itself carries structural metadata only - the adapter has no value or write path.
+    /// </summary>
+    private async Task<object> HandleOpcUaBrowseAsync(JsonElement args, CancellationToken cancellationToken)
+    {
+        string targetId = RequireString(args, "targetId", "target_id");
+        var target = _service.GetTarget(targetId);
+        if (target.IsSimulation || !target.RuntimeProtocols.Contains(TransportKind.OpcUa))
+            throw new ArgumentException(
+                $"Target '{targetId}' does not expose the OPC UA runtime protocol; browsing requires a configured physical OpcUa target.");
+
+        int maxDepth = ReadBoundedInteger(args, "maxDepth", 1, 1, 4);
+        int maxNodes = ReadBoundedInteger(args, "maxNodes", 100, 1, 500);
+        string startNodeId = TryGetString(args, "nodeId", "node_id") ?? "i=85";
+        if (string.IsNullOrWhiteSpace(startNodeId))
+            throw new ArgumentException("Parameter 'nodeId' cannot be empty; omit it to browse from the default ObjectsFolder (i=85).");
+        var startNode = ParseBrowseStartNode(startNodeId);
+
+        var browse = await new OpcUaReadAdapter().BrowseAsync(target, startNode, maxDepth, maxNodes, cancellationToken)
+            .ConfigureAwait(false);
+        return new { targetId, startNodeId, maxDepth, maxNodes, browse };
+    }
+
+    /// <summary>
+    /// The MCP tool takes the browse start as a JSON string; it is converted to the SDK NodeId
+    /// here so an invalid format is rejected before the adapter can open a session.
+    /// </summary>
+    private static Opc.Ua.NodeId ParseBrowseStartNode(string startNodeId)
+    {
+        if (!Opc.Ua.NodeId.TryParse(startNodeId, out var nodeId) || Opc.Ua.NodeId.IsNull(nodeId))
+            throw new ArgumentException($"Parameter 'nodeId' is not a valid OPC UA NodeId: '{startNodeId}'.");
+        return nodeId;
     }
 
     private async Task<object> HandleSmartInspectAsync(JsonElement args, CancellationToken cancellationToken)
@@ -841,7 +937,8 @@ public sealed class McpToolRouter
             ? d.GetInt32()
             : throw new ArgumentException("Parameter 'deviceCode' must be provided as an integer 0..255.");
         var waitCompileSeconds = ReadBoundedInteger(args, "waitCompileSeconds", 40, 5, 600);
-        var dryRun = args.TryGetProperty("dryRun", out var dr) && dr.ValueKind == JsonValueKind.True;
+        var dryRun = ReadOptionalBoolean(args, "dryRun", false);
+        var allowKvs = ReadOptionalBoolean(args, "allowKvs", false);
 
         List<PlcMcp.Engineering.Workers.Keyence.KeyenceDeployVariable>? variables = null;
         if (args.TryGetProperty("variables", out var variablesElement) && variablesElement.ValueKind == JsonValueKind.Array)
@@ -899,6 +996,7 @@ public sealed class McpToolRouter
             WaitCompileSeconds = waitCompileSeconds,
             OutDir = TryGetString(args, "outDir", "out_dir"),
             DryRun = dryRun,
+            AllowKvs = allowKvs,
             ScriptPath = options?.ScriptPath
         };
 
@@ -1262,9 +1360,40 @@ public sealed class McpToolRouter
         {
             value = valueElement;
         }
+        ApprovalBinding? approval = TryGetApprovalBinding(args);
         TargetProfile target = _service.GetTarget(targetId);
-        return await service.WriteAsync(target, address, value, _governance.AllowPhysicalWrite, cancellationToken)
+        return await service.WriteAsync(target, address, value,
+                allowPhysicalWrite: _governance.AllowPhysicalWrite,
+                approval: approval,
+                cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Optional external approval binding. Null/absent stays null (loopback-only); any malformed
+    /// JSON shape fails closed as an invalid-params error, never silently ignored.
+    /// </summary>
+    private static ApprovalBinding? TryGetApprovalBinding(JsonElement args)
+    {
+        if (args.ValueKind != JsonValueKind.Object ||
+            !args.TryGetProperty("approvalBinding", out JsonElement element) ||
+            element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return null;
+        }
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            throw new ArgumentException("Parameter 'approvalBinding' must be a JSON object.");
+        }
+        try
+        {
+            return JsonSerializer.Deserialize<ApprovalBinding>(element.GetRawText(),
+                new JsonSerializerOptions(JsonRpc.SerializerOptions) { PropertyNameCaseInsensitive = true });
+        }
+        catch (JsonException ex)
+        {
+            throw new ArgumentException($"Parameter 'approvalBinding' is malformed (fail-closed): {ex.Message}");
+        }
     }
 
     /// <summary>Bounded optional port parameter: absent/null -> null (caller default), otherwise 1..65535.</summary>
@@ -1410,6 +1539,20 @@ public sealed class McpToolRouter
         if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var parsed) || parsed < min || parsed > max)
             throw new ArgumentException($"Parameter '{name}' must be an integer from {min} to {max}.");
         return parsed;
+    }
+
+    private static bool ReadOptionalBoolean(JsonElement args, string name, bool defaultValue)
+    {
+        if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty(name, out var value) ||
+            value.ValueKind == JsonValueKind.Null)
+            return defaultValue;
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new ArgumentException($"Parameter '{name}' must be a boolean.")
+        };
     }
 
     private static double ReadBoundedDouble(JsonElement args, string name, double defaultValue, double min, double max)

@@ -8,7 +8,7 @@ public abstract class ReadOnlyTcpAdapter : IPlcProtocolAdapter
     public abstract string AdapterId { get; }
     public abstract PlcVendor Vendor { get; }
     public abstract IReadOnlyList<TransportKind> Transports { get; }
-    public IReadOnlyList<CapabilityDescriptor> Capabilities { get; } =
+    public virtual IReadOnlyList<CapabilityDescriptor> Capabilities { get; } =
     [
         new("read_tags", CapabilityStatus.Experimental, "Read-only protocol implementation tested with loopback fixtures; hardware qualification pending."),
         new("browse_symbols", CapabilityStatus.Supported, "Configured manifest only; not online symbol discovery."),

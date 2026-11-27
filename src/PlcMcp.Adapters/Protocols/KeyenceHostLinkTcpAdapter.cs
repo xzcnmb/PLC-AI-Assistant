@@ -27,10 +27,10 @@ public sealed class KeyenceHostLinkTcpAdapter : ReadOnlyTcpAdapter
     public override PlcVendor Vendor => PlcVendor.Keyence;
     public override IReadOnlyList<TransportKind> Transports => [TransportKind.KvHostLinkTcp, TransportKind.KvCommTcp];
 
-    public new IReadOnlyList<CapabilityDescriptor> Capabilities { get; } =
+    public override IReadOnlyList<CapabilityDescriptor> Capabilities { get; } =
     [
         new("read_tags", CapabilityStatus.Experimental, "Keyence 8501 HostLink ASCII protocol tested with loopback fixtures."),
-        new("write_tags", CapabilityStatus.Experimental, "Keyence 8501 HostLink ASCII parameter writes (WR DM)."),
+        new("write_tags", CapabilityStatus.Unsupported, "A loopback-tested WR helper exists, but the physical runtime write interface remains blocked by policy."),
         new("browse_symbols", CapabilityStatus.Supported, "Configured manifest only; not online symbol discovery."),
         new("diagnostics", CapabilityStatus.Experimental, "TCP reachability and HostLink RD DM0 probe; does not report CPU RUN/STOP."),
         new("compile", CapabilityStatus.Unsupported, "Vendor engineering worker is not installed."),
