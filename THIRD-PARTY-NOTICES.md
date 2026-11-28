@@ -4,6 +4,15 @@ This file records the direct dependencies and referenced projects currently used
 
 ## Direct runtime dependency
 
+### JsonSchema.Net 8.0.5
+
+- Package: `JsonSchema.Net` 8.0.5
+- Project: <https://github.com/json-everything/json-everything>
+- License: MIT (the 8.0.5 NuGet nuspec declares `license type="expression">MIT</license`).
+- Usage here: Draft 2020-12 validation of PLC engineering project, Ladder IR, and requirement-analysis proposal JSON.
+- Transitive `net8.0` dependencies: `JsonPointer.Net` 6.0.1 (MIT), `Json.More.Net` 2.2.0 (MIT), and `Humanizer.Core` 2.14.1 (MIT); retain their upstream license/copyright notices when distributing.
+- Version 9.7.0 was not selected: its package includes an Open Source Maintenance Fee Agreement for binary releases. Version 8.0.5 is pinned to retain the clearly declared MIT package license.
+
 ### S7netplus 0.20.0
 
 - Package: `S7netplus` 0.20.0
@@ -11,6 +20,15 @@ This file records the direct dependencies and referenced projects currently used
 - Repository metadata in the restored package identifies the project as a continuation of the S7.Net library and the repository is MIT licensed.
 - License text: <https://github.com/S7NetPlus/s7netplus/blob/main/License.txt>
 - Usage here: S7comm session/read adapter and isolated parameter-only Write Var code exercised against localhost fixtures. The physical `IPlcProtocolAdapter` and MCP configuration still do not expose physical writes; production use needs an independent approval/lease/readback path and device qualification.
+
+## PLCopen TC6 XML v2.01 XSD (optional local build input)
+
+- Publisher: PLCopen; namespace `http://www.plcopen.org/xml/tc6_0201`.
+- Official source: <https://www.plcopen.org/downloads/>, “PLCopen XML version 2.01 xsd file”. The exact archive URL, hashes, lengths and legal-source observations are recorded in `src/PlcMcp.Engineering/Plcopen/Schemas/provenance.json`.
+- The unmodified XSD is downloaded locally by `scripts/Initialize-PlcopenTc6Schema.ps1` and is ignored by Git. It is not distributed as repository source. The Engineering build embeds it only when locally present.
+- Redistribution clearance is **not confirmed**. The official archive has no standalone license; the v2.01 specification states Copyright 2003–2009 PLCopen, all rights reserved. Project membership or another applicable grant has not been established. Do not label it MIT, GPL, public domain or unrestricted open source.
+- Obtain applicable redistribution rights before publishing the schema **or a binary embedding it**. CI initializes the schema for build/test and uploads no such binary artifact. Local initialization does not grant redistribution permission.
+- Setup and offline verification: [docs/plcopen-schema-setup.md](docs/plcopen-schema-setup.md).
 
 ## Reference projects and protocol specifications
 

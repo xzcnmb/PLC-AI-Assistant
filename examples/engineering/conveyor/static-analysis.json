@@ -1,0 +1,96 @@
+{
+  "passed": true,
+  "diagnostics": [],
+  "rules": [
+    {
+      "code": "STATIC001",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Checked through LadderValidator."
+    },
+    {
+      "code": "STATIC002",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Checked through LadderValidator."
+    },
+    {
+      "code": "STATIC003",
+      "status": "NotEvaluated",
+      "findingCount": 0,
+      "note": "EngineeringVariable has no explicit deployment-target flag; input/output direction alone is insufficient to infer deployment intent."
+    },
+    {
+      "code": "STATIC004",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Rule evaluated from structured project/IR fields."
+    },
+    {
+      "code": "STATIC005",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Rule evaluated from structured project/IR fields."
+    },
+    {
+      "code": "STATIC006",
+      "status": "NotEvaluated",
+      "findingCount": 0,
+      "note": "Boolean condition satisfiability is not modeled."
+    },
+    {
+      "code": "STATIC007",
+      "status": "NotEvaluated",
+      "findingCount": 0,
+      "note": "Timer parameter checks ran; vendor timer instance reuse cannot be verified because LadderNode has no typed instance identifier."
+    },
+    {
+      "code": "STATIC008",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Rule evaluated from structured project/IR fields."
+    },
+    {
+      "code": "STATIC009",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Rule evaluated from structured project/IR fields."
+    },
+    {
+      "code": "STATIC010",
+      "status": "NotEvaluated",
+      "findingCount": 0,
+      "note": "State action strings are descriptive and do not provide typed output assignments."
+    },
+    {
+      "code": "STATIC011",
+      "status": "NotEvaluated",
+      "findingCount": 0,
+      "note": "The project does not encode typed mode ownership and simultaneous-execution constraints."
+    },
+    {
+      "code": "STATIC012",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Rule evaluated from structured project/IR fields."
+    },
+    {
+      "code": "STATIC013",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Rule evaluated from structured project/IR fields."
+    },
+    {
+      "code": "STATIC014",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Requirement coverage checked against supplied test trace links."
+    },
+    {
+      "code": "STATIC015",
+      "status": "Evaluated",
+      "findingCount": 0,
+      "note": "Rule evaluated from structured project/IR fields."
+    }
+  ]
+}

@@ -28,6 +28,10 @@ MCP 是 AI 客户端调用本地工具的标准接口。
 
 各品牌也有本机软件检查工具；它们只报告软件安装和版本，不会启动软件、打开工程或连接 PLC。
 
+离线工程开发支持结构化需求、I/O 规划、受限状态机与 TON 生成、梯形图 SVG 和 Level 0/1 测试。[完整输送机 MCP 示例](docs/conveyor-artifact-mcp-workflow.md)通过工件 ID 验证完整程序、执行八场景测试、分页预览，并导出 PLCopen LD XML 和带 SHA-256 的[离线审查 ZIP](docs/engineering-offline-review-bundles.md)。修复工作流还提供[独立 diff 存证](docs/engineering-repair-diff-artifacts.md)与[外部人工审批哈希绑定](docs/engineering-repair-approval-binding.md)。
+
+这些能力仍为 Experimental/Simulated；PLCopen XML、SVG 和仿真通过不代表厂商原生可编辑 LD 或原厂编译验收。技术架构尚未全部完成，剩余项及证据见[实施状态](docs/architecture-implementation-status.md)。本轮[独立架构审查](docs/antigravity-final-review-2026-11-29.md)通过；[Release 验收](docs/engineering-increment-verification-2026-11-29.md)为2095通过、0失败、7跳过，并通过发布包真实 MCP 握手。
+
 ## 安装与启动
 
 需要 Windows 10/11、.NET 9.0.200 或更新版本的 SDK，以及 .NET 8 运行时。
@@ -35,8 +39,11 @@ MCP 是 AI 客户端调用本地工具的标准接口。
 ```cmd
 git clone https://github.com/xzcnmb/PLC-AI-Assistant.git
 cd PLC-AI-Assistant
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Initialize-PlcopenTc6Schema.ps1
 dotnet build PlcMcp.slnx -c Release
 ```
+
+初始化步骤从 PLCopen 官网下载并校验固定版本的 TC6 XSD，供本机构建嵌入；仓库不附带该第三方文件。离线准备、哈希核对及缺失时的错误说明见 [PLCopen Schema 设置](docs/plcopen-schema-setup.md)。
 
 在 MCP 客户端配置文件中添加服务（把路径换成你电脑上的仓库路径），保存后重启客户端：
 

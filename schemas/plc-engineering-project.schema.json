@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PLC Engineering Project",
+  "description": "Serialized EngineeringProject model. Domain reference validation remains the responsibility of EngineeringModelValidator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "projectId", "name"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "projectId": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": ["string", "null"] },
+    "vendor": { "$ref": "#/$defs/plcVendor" },
+    "productLine": { "type": ["string", "null"] },
+    "cpuModel": { "type": ["string", "null"] },
+    "engineeringSoftware": { "$ref": "#/$defs/engineeringSoftware" },
+    "taskCycleMs": { "type": ["integer", "null"], "minimum": 1 },
+    "languagePreference": { "type": "array", "items": { "type": "string" } },
+    "variables": { "type": "array", "items": { "$ref": "#/$defs/variable" } },
+    "devices": { "type": "array", "items": { "$ref": "#/$defs/device" } },
+    "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+    "stateMachines": { "type": "array", "items": { "$ref": "#/$defs/stateMachine" } },
+    "interlocks": { "type": "array", "items": { "$ref": "#/$defs/interlock" } },
+    "alarms": { "type": "array", "items": { "$ref": "#/$defs/alarm" } },
+    "vendorExtensions": { "type": "object", "additionalProperties": { "type": "string" } }
+  },
+  "$defs": {
+    "plcVendor": {
+      "type": "string",
+      "enum": ["Siemens", "Omron", "Mitsubishi", "Inovance", "Keyence", "Generic", "Codesys", "Rockwell", "Beckhoff", "Schneider", "Delta", "Panasonic", "Wago"]
+    },
+    "dataType": { "type": "string", "enum": ["Bool", "Int16", "UInt16", "Int32", "UInt32", "Real", "Double", "String"] },
+    "variableDirection": { "type": "string", "enum": ["Input", "Output", "Internal", "InOut"] },
+    "deviceKind": { "type": "string", "enum": ["Motor", "Cylinder", "Sensor", "Valve", "Conveyor", "RobotHandshake", "VisionStation", "BarcodeReader", "ServoAxis", "Alarm", "Generic"] },
+    "requirementCategory": { "type": "string", "enum": ["Sequence", "Interlock", "Alarm", "Manual", "Auto", "SafetyRelated", "Timing", "Communication"] },
+    "engineeringSoftware": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": { "name": { "type": "string" }, "version": { "type": ["string", "null"] } }
+    },
+    "variable": {
+      "type": "object", "additionalProperties": false, "required": ["symbol", "dataType"],
+      "properties": {
+        "symbol": { "type": "string" }, "displayName": { "type": ["string", "null"] }, "description": { "type": ["string", "null"] },
+        "dataType": { "$ref": "#/$defs/dataType" }, "direction": { "$ref": "#/$defs/variableDirection" },
+        "address": { "type": ["string", "null"] }, "deviceId": { "type": ["string", "null"] }, "initialValue": {},
+        "retain": { "type": "boolean" }, "comment": { "type": ["string", "null"] },
+        "sourceRequirementIds": { "type": "array", "items": { "type": "string" } },
+        "vendorMapping": { "type": "object", "additionalProperties": { "type": "string" } },
+        "safetyClassification": { "type": "string" }
+      }
+    },
+    "device": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "$ref": "#/$defs/deviceKind" },
+        "commandVariables": { "type": "array", "items": { "type": "string" } }, "feedbackVariables": { "type": "array", "items": { "type": "string" } },
+        "timeoutMs": { "type": ["integer", "null"] }, "interlockIds": { "type": "array", "items": { "type": "string" } },
+        "faultVariable": { "type": ["string", "null"] }, "manualAllowed": { "type": "boolean" },
+        "vendorExtensions": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "requirement": {
+      "type": "object", "additionalProperties": false, "required": ["id", "category"],
+      "properties": {
+        "id": { "type": "string" }, "title": { "type": "string" }, "description": { "type": "string" }, "sourceText": { "type": "string" },
+        "category": { "$ref": "#/$defs/requirementCategory" }, "priority": { "type": "integer" },
+        "preconditions": { "type": "array", "items": { "type": "string" } }, "trigger": { "type": ["string", "null"] },
+        "expectedBehavior": { "type": "string" }, "failureBehavior": { "type": ["string", "null"] },
+        "acceptanceCriteria": { "type": "array", "items": { "type": "string" } }, "assumptions": { "type": "array", "items": { "type": "string" } },
+        "unresolvedQuestions": { "type": "array", "items": { "type": "string" } }, "traceLinks": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "stateDefinition": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" }, "entryActions": { "type": "array", "items": { "type": "string" } },
+        "duringActions": { "type": "array", "items": { "type": "string" } }, "exitActions": { "type": "array", "items": { "type": "string" } }, "isFault": { "type": "boolean" }
+      }
+    },
+    "stateTransition": {
+      "type": "object", "additionalProperties": false, "required": ["id", "fromStateId", "toStateId", "condition"],
+      "properties": {
+        "id": { "type": "string" }, "fromStateId": { "type": "string" }, "toStateId": { "type": "string" },
+        "condition": { "type": "string" }, "priority": { "type": "integer" }, "timeoutMs": { "type": ["integer", "null"] },
+        "failureBehavior": { "type": ["string", "null"] },
+        "actions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "stateMachine": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "initialStateId"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" }, "initialStateId": { "type": "string" },
+        "states": { "type": "array", "items": { "$ref": "#/$defs/stateDefinition" } },
+        "transitions": { "type": "array", "items": { "$ref": "#/$defs/stateTransition" } },
+        "powerLossPolicy": { "type": ["string", "null"] }, "manualAutoConstraint": { "type": ["string", "null"] }
+      }
+    },
+    "interlock": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "condition"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" }, "condition": { "type": "string" },
+        "inhibitActions": { "type": "array", "items": { "type": "string" } }, "sourceRequirementIds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "alarm": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "trigger", "message"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" }, "trigger": { "type": "string" }, "message": { "type": "string" },
+        "requiresReset": { "type": "boolean" }, "resetCondition": { "type": ["string", "null"] }, "sourceRequirementIds": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

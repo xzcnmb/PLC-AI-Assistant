@@ -1,0 +1,773 @@
+{
+  "schemaVersion": "1.0",
+  "projectId": "conveyor-architecture-11",
+  "name": "Single motor conveyor",
+  "vendor": "Generic",
+  "taskCycleMs": 10,
+  "languagePreference": [],
+  "variables": [
+    {
+      "symbol": "Line_AutoMode",
+      "displayName": "Single motor conveyor \u81EA\u52A8\u6A21\u5F0F",
+      "description": "Automatic mode selector input.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-007"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_EmergencyStopActive",
+      "displayName": "Single motor conveyor \u6025\u505C\u72B6\u6001\u8F93\u5165",
+      "description": "Ordinary PLC status input from external safety relay; not a certified safety circuit.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-008"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u5B89\u5168\u76F8\u5173\u5F85\u4E13\u4E1A\u5BA1\u6838"
+    },
+    {
+      "symbol": "Line_FaultReset",
+      "displayName": "Single motor conveyor \u6545\u969C\u590D\u4F4D",
+      "description": "Operator manual fault reset input.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-005",
+        "REQ-006"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_ManualJogCommand",
+      "displayName": "Single motor conveyor \u624B\u52A8\u70B9\u52A8",
+      "description": "Manual jog/run input permitted only in Manual mode.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-007"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_ManualMode",
+      "displayName": "Single motor conveyor \u624B\u52A8\u6A21\u5F0F",
+      "description": "Manual mode selector input.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-007"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_OverloadTripped",
+      "displayName": "Single motor conveyor \u7535\u673A\u8FC7\u8F7D",
+      "description": "Motor overload relay feedback input.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-003",
+        "REQ-005",
+        "REQ-006"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_RunFeedback",
+      "displayName": "Single motor conveyor \u8FD0\u884C\u53CD\u9988",
+      "description": "Motor contactor or drive running feedback input.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-004"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_StartButton",
+      "displayName": "Single motor conveyor \u542F\u52A8\u6309\u94AE",
+      "description": "Start command input for automatic sequence.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_StopButton",
+      "displayName": "Single motor conveyor \u505C\u6B62\u6309\u94AE",
+      "description": "Stop command input.",
+      "dataType": "Bool",
+      "direction": "Input",
+      "deviceId": "ConveyorMotor",
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_FaultIndicator",
+      "displayName": "Single motor conveyor \u6545\u969C\u6307\u793A",
+      "description": "Fault status output indicator.",
+      "dataType": "Bool",
+      "direction": "Output",
+      "deviceId": "ConveyorMotor",
+      "initialValue": false,
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-005",
+        "REQ-006"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_RunCommand",
+      "displayName": "Single motor conveyor \u8FD0\u884C\u6307\u4EE4",
+      "description": "Motor run command output.",
+      "dataType": "Bool",
+      "direction": "Output",
+      "deviceId": "ConveyorMotor",
+      "initialValue": false,
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_AutoRunActive",
+      "description": "Mode latched by the accepted start transition; an active mode change withdraws the run command.",
+      "dataType": "Bool",
+      "direction": "Internal",
+      "deviceId": "ConveyorMotor",
+      "initialValue": false,
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-007"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_FaultLatched",
+      "displayName": "Single motor conveyor \u6545\u969C\u9501\u5B58",
+      "description": "Latched device fault status.",
+      "dataType": "Bool",
+      "direction": "Internal",
+      "deviceId": "ConveyorMotor",
+      "initialValue": false,
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-005",
+        "REQ-006"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_OverloadFault",
+      "displayName": "Single motor conveyor \u8FC7\u8F7D\u6545\u969C\u9501\u5B58",
+      "description": "Latched overload fault bit.",
+      "dataType": "Bool",
+      "direction": "Internal",
+      "deviceId": "ConveyorMotor",
+      "initialValue": false,
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-005",
+        "REQ-006"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    },
+    {
+      "symbol": "Line_StartTimeoutFault",
+      "displayName": "Single motor conveyor \u542F\u52A8\u8D85\u65F6\u6545\u969C",
+      "description": "Latched fault when Line_RunFeedback is not received within 2000 ms.",
+      "dataType": "Bool",
+      "direction": "Internal",
+      "deviceId": "ConveyorMotor",
+      "initialValue": false,
+      "retain": false,
+      "sourceRequirementIds": [
+        "REQ-004",
+        "REQ-005",
+        "REQ-006"
+      ],
+      "vendorMapping": {},
+      "safetyClassification": "\u666E\u901A\u63A7\u5236"
+    }
+  ],
+  "devices": [
+    {
+      "id": "ConveyorMotor",
+      "name": "Single motor conveyor",
+      "kind": "Conveyor",
+      "commandVariables": [
+        "Line_RunCommand"
+      ],
+      "feedbackVariables": [
+        "Line_EmergencyStopActive",
+        "Line_OverloadTripped",
+        "Line_RunFeedback"
+      ],
+      "timeoutMs": 2000,
+      "interlockIds": [
+        "ILK-ConveyorMotor-ESTOP-STATUS",
+        "ILK-ConveyorMotor-MODE-MUTEX",
+        "ILK-ConveyorMotor-OVERLOAD",
+        "ILK-ConveyorMotor-PERMISSIVE"
+      ],
+      "faultVariable": "Line_FaultLatched",
+      "manualAllowed": true,
+      "vendorExtensions": {}
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "Normal automatic start",
+      "description": "\u6309\u542F\u52A8\u6309\u94AE\u540E\u7535\u673A\u8FD0\u884C",
+      "sourceText": "\u6309\u542F\u52A8\u6309\u94AE\u540E\u7535\u673A\u8FD0\u884C",
+      "category": "Sequence",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "Normal automatic start",
+      "acceptanceCriteria": [
+        "Normal automatic start must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:device:ConveyorMotor",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_RunCommand",
+        "plan:variable:Line_RunFeedback",
+        "plan:variable:Line_StartButton",
+        "plan:variable:Line_StopButton",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:030eb8449527f6d58a523e7fb8f970ae308903f4beccecfaf3787749eaf2e110"
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "title": "Normal stop",
+      "description": "\u6309\u505C\u6B62\u6309\u94AE\u540E\u505C\u6B62",
+      "sourceText": "\u6309\u505C\u6B62\u6309\u94AE\u540E\u505C\u6B62",
+      "category": "Sequence",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "Normal stop",
+      "acceptanceCriteria": [
+        "Normal stop must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:device:ConveyorMotor",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_RunCommand",
+        "plan:variable:Line_RunFeedback",
+        "plan:variable:Line_StartButton",
+        "plan:variable:Line_StopButton",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:fd92a84976600657dc4ed0d2ce9920eea55472ad86eb84bf129b000f99175b56"
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "title": "Overload withdrawal and alarm",
+      "description": "\u7535\u673A\u8FC7\u8F7D\u65F6\u505C\u6B62\u5E76\u62A5\u8B66",
+      "sourceText": "\u7535\u673A\u8FC7\u8F7D\u65F6\u505C\u6B62\u5E76\u62A5\u8B66",
+      "category": "Interlock",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "Overload withdrawal and alarm",
+      "acceptanceCriteria": [
+        "Overload withdrawal and alarm must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:alarm:ALM-ConveyorMotor-OVERLOAD",
+        "plan:device:ConveyorMotor",
+        "plan:interlock:ILK-ConveyorMotor-MODE-MUTEX",
+        "plan:interlock:ILK-ConveyorMotor-OVERLOAD",
+        "plan:interlock:ILK-ConveyorMotor-PERMISSIVE",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_OverloadTripped",
+        "plan:variable:Line_RunCommand",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:7c8c23d357253c22209f544656c468fea444f69e768dddff0223d4c90669175c"
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "title": "Startup feedback timeout",
+      "description": "\u7535\u673A\u542F\u52A8\u540E2\u79D2\u5185\u5FC5\u987B\u68C0\u6D4B\u5230\u8FD0\u884C\u53CD\u9988\uFF0C\u5426\u5219\u62A5\u542F\u52A8\u8D85\u65F6\u6545\u969C",
+      "sourceText": "\u7535\u673A\u542F\u52A8\u540E2\u79D2\u5185\u5FC5\u987B\u68C0\u6D4B\u5230\u8FD0\u884C\u53CD\u9988\uFF0C\u5426\u5219\u62A5\u542F\u52A8\u8D85\u65F6\u6545\u969C",
+      "category": "Timing",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "Startup feedback timeout",
+      "acceptanceCriteria": [
+        "Startup feedback timeout must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:alarm:ALM-ConveyorMotor-START-TIMEOUT",
+        "plan:device:ConveyorMotor",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_RunFeedback",
+        "plan:variable:Line_StartTimeoutFault",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:206ec06202bc599e0d118b5949c804d823751c96f76f4b8984a84735039efdae"
+      ]
+    },
+    {
+      "id": "REQ-005",
+      "title": "No restart without reset",
+      "description": "\u6545\u969C\u672A\u590D\u4F4D\u7981\u6B62\u518D\u6B21\u542F\u52A8",
+      "sourceText": "\u6545\u969C\u672A\u590D\u4F4D\u7981\u6B62\u518D\u6B21\u542F\u52A8",
+      "category": "Interlock",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "No restart without reset",
+      "acceptanceCriteria": [
+        "No restart without reset must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:alarm:ALM-ConveyorMotor-OVERLOAD",
+        "plan:alarm:ALM-ConveyorMotor-START-TIMEOUT",
+        "plan:device:ConveyorMotor",
+        "plan:interlock:ILK-ConveyorMotor-PERMISSIVE",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_FaultIndicator",
+        "plan:variable:Line_FaultLatched",
+        "plan:variable:Line_FaultReset",
+        "plan:variable:Line_OverloadFault",
+        "plan:variable:Line_OverloadTripped",
+        "plan:variable:Line_StartTimeoutFault",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:44d5d933fd7bdc5bb76df978f123dd7aecdbace1d4658fa4cc52ec103ac48a7e"
+      ]
+    },
+    {
+      "id": "REQ-006",
+      "title": "Validated manual reset",
+      "description": "\u6545\u969C\u6D88\u9664\u540E\u9700\u8981\u4EBA\u5DE5\u590D\u4F4D",
+      "sourceText": "\u6545\u969C\u6D88\u9664\u540E\u9700\u8981\u4EBA\u5DE5\u590D\u4F4D",
+      "category": "Alarm",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "Validated manual reset",
+      "acceptanceCriteria": [
+        "Validated manual reset must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:alarm:ALM-ConveyorMotor-OVERLOAD",
+        "plan:alarm:ALM-ConveyorMotor-START-TIMEOUT",
+        "plan:device:ConveyorMotor",
+        "plan:interlock:ILK-ConveyorMotor-PERMISSIVE",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_FaultIndicator",
+        "plan:variable:Line_FaultLatched",
+        "plan:variable:Line_FaultReset",
+        "plan:variable:Line_OverloadFault",
+        "plan:variable:Line_OverloadTripped",
+        "plan:variable:Line_StartTimeoutFault",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:e4b1eb72bcc51576ed6483a6c5096deb0de04b9e2baf505c6d94ab4535bfac01"
+      ]
+    },
+    {
+      "id": "REQ-007",
+      "title": "Exclusive automatic/manual operation",
+      "description": "\u652F\u6301\u81EA\u52A8\u548C\u624B\u52A8\u6A21\u5F0F",
+      "sourceText": "\u652F\u6301\u81EA\u52A8\u548C\u624B\u52A8\u6A21\u5F0F",
+      "category": "Manual",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "Exclusive automatic/manual operation",
+      "acceptanceCriteria": [
+        "Exclusive automatic/manual operation must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:device:ConveyorMotor",
+        "plan:interlock:ILK-ConveyorMotor-MODE-MUTEX",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_AutoMode",
+        "plan:variable:Line_AutoRunActive",
+        "plan:variable:Line_ManualJogCommand",
+        "plan:variable:Line_ManualMode",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:40426ccee409edc8484c38094426d890ba28335325102f8f975765b4ce965fbf"
+      ]
+    },
+    {
+      "id": "REQ-008",
+      "title": "Ordinary emergency-stop status withdrawal",
+      "description": "\u6025\u505C\u8F93\u5165\u52A8\u4F5C\u65F6\u666E\u901A\u63A7\u5236\u903B\u8F91\u64A4\u9500\u8FD0\u884C\u547D\u4EE4",
+      "sourceText": "\u6025\u505C\u8F93\u5165\u52A8\u4F5C\u65F6\u666E\u901A\u63A7\u5236\u903B\u8F91\u64A4\u9500\u8FD0\u884C\u547D\u4EE4",
+      "category": "SafetyRelated",
+      "priority": 3,
+      "preconditions": [],
+      "expectedBehavior": "Ordinary emergency-stop status withdrawal",
+      "acceptanceCriteria": [
+        "Ordinary emergency-stop status withdrawal must be verified by its named scenario."
+      ],
+      "assumptions": [],
+      "unresolvedQuestions": [],
+      "traceLinks": [
+        "plan:device:ConveyorMotor",
+        "plan:interlock:ILK-ConveyorMotor-ESTOP-STATUS",
+        "plan:stateMachine:SM-ConveyorMotor",
+        "plan:variable:Line_EmergencyStopActive",
+        "request:sha256:4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+        "source:sha256:c65918997ca74e2b7ce159fb608772eadea087f96e4a30f0e51bd9a2a82ee9c6"
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "id": "SM-ConveyorMotor",
+      "name": "Single motor conveyor Executable Control State Machine",
+      "initialStateId": "Idle",
+      "states": [
+        {
+          "id": "Idle",
+          "name": "Idle",
+          "entryActions": [
+            "Line_RunCommand := FALSE",
+            "Line_FaultLatched := FALSE",
+            "Line_StartTimeoutFault := FALSE",
+            "Line_OverloadFault := FALSE",
+            "Line_AutoRunActive := FALSE",
+            "Line_FaultIndicator := FALSE"
+          ],
+          "duringActions": [
+            "Line_RunCommand := FALSE"
+          ],
+          "exitActions": [],
+          "isFault": false
+        },
+        {
+          "id": "Starting",
+          "name": "Starting",
+          "entryActions": [],
+          "duringActions": [
+            "Line_RunCommand := TRUE"
+          ],
+          "exitActions": [],
+          "isFault": false
+        },
+        {
+          "id": "Running",
+          "name": "Running",
+          "entryActions": [],
+          "duringActions": [
+            "Line_RunCommand := TRUE"
+          ],
+          "exitActions": [],
+          "isFault": false
+        },
+        {
+          "id": "Stopping",
+          "name": "Stopping",
+          "entryActions": [],
+          "duringActions": [
+            "Line_RunCommand := FALSE"
+          ],
+          "exitActions": [],
+          "isFault": false
+        },
+        {
+          "id": "Fault",
+          "name": "Fault",
+          "entryActions": [
+            "Line_RunCommand := FALSE",
+            "Line_FaultLatched := TRUE",
+            "Line_FaultIndicator := TRUE"
+          ],
+          "duringActions": [
+            "Line_RunCommand := FALSE"
+          ],
+          "exitActions": [],
+          "isFault": true
+        }
+      ],
+      "transitions": [
+        {
+          "id": "TR-ConveyorMotor-IDLE-TO-FAULT-OVERLOAD",
+          "fromStateId": "Idle",
+          "toStateId": "Fault",
+          "condition": "Line_OverloadTripped",
+          "priority": 1,
+          "actions": [
+            "Line_OverloadFault := TRUE"
+          ]
+        },
+        {
+          "id": "TR-ConveyorMotor-RUNNING-TO-FAULT-OVERLOAD",
+          "fromStateId": "Running",
+          "toStateId": "Fault",
+          "condition": "Line_OverloadTripped",
+          "priority": 1,
+          "actions": [
+            "Line_OverloadFault := TRUE"
+          ]
+        },
+        {
+          "id": "TR-ConveyorMotor-STARTING-TO-FAULT-OVERLOAD",
+          "fromStateId": "Starting",
+          "toStateId": "Fault",
+          "condition": "Line_OverloadTripped",
+          "priority": 1,
+          "actions": [
+            "Line_OverloadFault := TRUE"
+          ]
+        },
+        {
+          "id": "TR-ConveyorMotor-STOPPING-TO-FAULT-OVERLOAD",
+          "fromStateId": "Stopping",
+          "toStateId": "Fault",
+          "condition": "Line_OverloadTripped",
+          "priority": 1,
+          "actions": [
+            "Line_OverloadFault := TRUE"
+          ]
+        },
+        {
+          "id": "TR-ConveyorMotor-IDLE-TO-FAULT-INTERLOCK",
+          "fromStateId": "Idle",
+          "toStateId": "Fault",
+          "condition": "Line_EmergencyStopActive",
+          "priority": 2,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-RUNNING-TO-FAULT-INTERLOCK",
+          "fromStateId": "Running",
+          "toStateId": "Fault",
+          "condition": "Line_EmergencyStopActive || (!Line_RunFeedback \u0026\u0026 !(Line_StopButton || (Line_AutoRunActive \u0026\u0026 (!Line_AutoMode || Line_ManualMode)) || (!Line_AutoRunActive \u0026\u0026 (!Line_ManualMode || Line_AutoMode || !Line_ManualJogCommand))))",
+          "priority": 2,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-STARTING-TO-FAULT-INTERLOCK",
+          "fromStateId": "Starting",
+          "toStateId": "Fault",
+          "condition": "Line_EmergencyStopActive",
+          "priority": 2,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-STOPPING-TO-FAULT-INTERLOCK",
+          "fromStateId": "Stopping",
+          "toStateId": "Fault",
+          "condition": "Line_EmergencyStopActive",
+          "priority": 2,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-RUNNING-TO-STOPPING",
+          "fromStateId": "Running",
+          "toStateId": "Stopping",
+          "condition": "Line_StopButton || (Line_AutoRunActive \u0026\u0026 (!Line_AutoMode || Line_ManualMode)) || (!Line_AutoRunActive \u0026\u0026 (!Line_ManualMode || Line_AutoMode || !Line_ManualJogCommand))",
+          "priority": 3,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-STARTING-TO-STOPPING",
+          "fromStateId": "Starting",
+          "toStateId": "Stopping",
+          "condition": "Line_StopButton || (Line_AutoRunActive \u0026\u0026 (!Line_AutoMode || Line_ManualMode)) || (!Line_AutoRunActive \u0026\u0026 (!Line_ManualMode || Line_AutoMode || !Line_ManualJogCommand))",
+          "priority": 3,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-STARTING-TO-RUNNING",
+          "fromStateId": "Starting",
+          "toStateId": "Running",
+          "condition": "Line_RunFeedback",
+          "priority": 5,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-STOPPING-TO-IDLE",
+          "fromStateId": "Stopping",
+          "toStateId": "Idle",
+          "condition": "!Line_RunFeedback",
+          "priority": 5,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-STARTING-TO-FAULT-TIMEOUT",
+          "fromStateId": "Starting",
+          "toStateId": "Fault",
+          "condition": "!Line_RunFeedback",
+          "priority": 6,
+          "timeoutMs": 2000,
+          "actions": [
+            "Line_StartTimeoutFault := TRUE"
+          ]
+        },
+        {
+          "id": "TR-ConveyorMotor-FAULT-TO-IDLE",
+          "fromStateId": "Fault",
+          "toStateId": "Idle",
+          "condition": "Line_FaultReset \u0026\u0026 !Line_OverloadTripped \u0026\u0026 !Line_EmergencyStopActive \u0026\u0026 !Line_RunFeedback \u0026\u0026 !Line_StartButton \u0026\u0026 !Line_ManualJogCommand \u0026\u0026 ((Line_AutoMode \u0026\u0026 !Line_ManualMode) || (Line_ManualMode \u0026\u0026 !Line_AutoMode))",
+          "priority": 10,
+          "actions": []
+        },
+        {
+          "id": "TR-ConveyorMotor-IDLE-TO-STARTING-AUTO",
+          "fromStateId": "Idle",
+          "toStateId": "Starting",
+          "condition": "Line_AutoMode \u0026\u0026 !Line_ManualMode \u0026\u0026 Line_StartButton \u0026\u0026 !Line_FaultLatched \u0026\u0026 !Line_StopButton \u0026\u0026 !Line_OverloadTripped \u0026\u0026 !Line_EmergencyStopActive",
+          "priority": 10,
+          "actions": [
+            "Line_AutoRunActive := TRUE"
+          ]
+        },
+        {
+          "id": "TR-ConveyorMotor-IDLE-TO-STARTING-MANUAL",
+          "fromStateId": "Idle",
+          "toStateId": "Starting",
+          "condition": "Line_ManualMode \u0026\u0026 !Line_AutoMode \u0026\u0026 Line_ManualJogCommand \u0026\u0026 !Line_FaultLatched \u0026\u0026 !Line_StopButton \u0026\u0026 !Line_OverloadTripped \u0026\u0026 !Line_EmergencyStopActive",
+          "priority": 11,
+          "actions": [
+            "Line_AutoRunActive := FALSE"
+          ]
+        }
+      ],
+      "powerLossPolicy": "cold_start_idle"
+    }
+  ],
+  "interlocks": [
+    {
+      "id": "ILK-ConveyorMotor-ESTOP-STATUS",
+      "name": "Single motor conveyor E-Stop status inhibit (non-safety ordinary logic)",
+      "condition": "Line_EmergencyStopActive == true",
+      "inhibitActions": [
+        "Line_RunCommand"
+      ],
+      "sourceRequirementIds": [
+        "REQ-008"
+      ]
+    },
+    {
+      "id": "ILK-ConveyorMotor-MODE-MUTEX",
+      "name": "Single motor conveyor auto/manual mutual exclusion",
+      "condition": "!(Line_AutoMode \u0026\u0026 Line_ManualMode)",
+      "inhibitActions": [
+        "Line_RunCommand",
+        "AutoSequence",
+        "ManualJog"
+      ],
+      "sourceRequirementIds": [
+        "REQ-003",
+        "REQ-007"
+      ]
+    },
+    {
+      "id": "ILK-ConveyorMotor-OVERLOAD",
+      "name": "Single motor conveyor overload inhibit",
+      "condition": "Line_OverloadTripped == true",
+      "inhibitActions": [
+        "Line_RunCommand"
+      ],
+      "sourceRequirementIds": [
+        "REQ-003"
+      ]
+    },
+    {
+      "id": "ILK-ConveyorMotor-PERMISSIVE",
+      "name": "Single motor conveyor run permissive",
+      "condition": "!Line_FaultLatched \u0026\u0026 !Line_OverloadTripped \u0026\u0026 !Line_EmergencyStopActive",
+      "inhibitActions": [
+        "Line_RunCommand",
+        "Transition:Idle-\u003EStarting"
+      ],
+      "sourceRequirementIds": [
+        "REQ-003",
+        "REQ-005",
+        "REQ-006"
+      ]
+    }
+  ],
+  "alarms": [
+    {
+      "id": "ALM-ConveyorMotor-OVERLOAD",
+      "name": "Single motor conveyor motor overload",
+      "trigger": "Line_OverloadFault",
+      "message": "Single motor conveyor tripped on motor overload.",
+      "requiresReset": true,
+      "resetCondition": "Line_FaultReset \u0026\u0026 !Line_OverloadTripped \u0026\u0026 !Line_EmergencyStopActive \u0026\u0026 !Line_RunFeedback \u0026\u0026 !Line_StartButton \u0026\u0026 !Line_ManualJogCommand \u0026\u0026 ((Line_AutoMode \u0026\u0026 !Line_ManualMode) || (Line_ManualMode \u0026\u0026 !Line_AutoMode))",
+      "sourceRequirementIds": [
+        "REQ-003",
+        "REQ-005",
+        "REQ-006"
+      ]
+    },
+    {
+      "id": "ALM-ConveyorMotor-START-TIMEOUT",
+      "name": "Single motor conveyor start feedback timeout",
+      "trigger": "Line_StartTimeoutFault",
+      "message": "Single motor conveyor failed to confirm Line_RunFeedback within 2000 ms.",
+      "requiresReset": true,
+      "resetCondition": "Line_FaultReset \u0026\u0026 !Line_OverloadTripped \u0026\u0026 !Line_EmergencyStopActive \u0026\u0026 !Line_RunFeedback \u0026\u0026 !Line_StartButton \u0026\u0026 !Line_ManualJogCommand \u0026\u0026 ((Line_AutoMode \u0026\u0026 !Line_ManualMode) || (Line_ManualMode \u0026\u0026 !Line_AutoMode))",
+      "sourceRequirementIds": [
+        "REQ-004",
+        "REQ-005",
+        "REQ-006"
+      ]
+    }
+  ],
+  "vendorExtensions": {}
+}

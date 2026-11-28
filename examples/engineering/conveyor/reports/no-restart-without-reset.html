@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 1 Simulation Report - no-restart-without-reset</title>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#1f2937;background:#ffffff;line-height:1.45;}
+h1,h2{color:#111827;margin-top:24px;margin-bottom:10px;}
+.disclaimer{border-left:4px solid #b45309;background:#fffbeb;padding:12px 16px;margin:12px 0 20px;color:#78350f;}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;font-size:0.9em;}
+.pass{background:#dcfce7;color:#166534;}
+.fail{background:#fee2e2;color:#991b1b;}
+.warn{background:#fef3c7;color:#92400e;}
+.info{background:#e0f2fe;color:#075985;}
+table{border-collapse:collapse;width:100%;margin-bottom:18px;font-size:0.92em;}
+th,td{border:1px solid #d1d5db;padding:6px 10px;text-align:left;vertical-align:top;}
+th{background:#f3f4f6;font-weight:600;}
+code{font-family:Consolas,ui-monospace,monospace;font-size:0.92em;word-break:break-all;}
+.empty{color:#6b7280;font-style:italic;}
+</style>
+</head>
+<body>
+<h1>Level 1 Simulation Report</h1>
+<div class="disclaimer" role="note"><strong>Scope Disclaimer:</strong> Level 1 simulation evaluates a bounded Boolean Ladder IR subset only. It supports bounded TON, TOF, and TP timer subsets plus Boolean-Q-only CTU; CTD/CTUD, numeric counter values, edge contacts, analog/math blocks, state-machine execution, and vendor-specific instructions remain unsupported. This is not a vendor IDE compilation and does not establish behavioral equivalence with a vendor CPU or physical PLC.</div>
+<h2>Summary</h2>
+<table><tbody>
+<tr><th>Scenario ID</th><td><code>no-restart-without-reset</code></td></tr>
+<tr><th>Program ID</th><td><code>MAIN</code></td></tr>
+<tr><th>Overall Status</th><td><span class="badge pass">PASSED</span></td></tr>
+<tr><th>Scan Count</th><td>51</td></tr>
+<tr><th>Cycle (ms)</th><td>10</td></tr>
+<tr><th>Horizon (ms)</th><td>500</td></tr>
+<tr><th>Assertions</th><td>6/6 passed (0 failed)</td></tr>
+<tr><th>Diagnostics</th><td>0 total (0 error(s), 0 warning(s))</td></tr>
+</tbody></table>
+<h2>Evidence Hashes</h2>
+<table><thead><tr><th>Artifact</th><th>SHA-256</th></tr></thead><tbody>
+<tr><td>Program IR</td><td><code>b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb</code></td></tr>
+<tr><td>Verification Scenario</td><td><code>9b74ff185ac6b07352f93f307b5aeb083c7ddcaa1597118b66bf15da777195f4</code></td></tr>
+<tr><td>Simulation Trace</td><td><code>96d1ee4d3e17749c76915a5a309b583540c897dbea3f1cd86c745648feeb4adc</code></td></tr>
+</tbody></table>
+<h2>Diagnostics</h2>
+<p class="empty">None.</p>
+<h2>Assertion Results</h2>
+<table><thead><tr><th>At (ms)</th><th>Variable</th><th>Operator</th><th>Expected</th><th>Actual</th><th>Evaluated At (ms)</th><th>Scan</th><th>Outcome</th></tr></thead><tbody>
+<tr><td>100</td><td><code>Line_RunCommand</code></td><td>Equals</td><td>false</td><td>false</td><td>100</td><td>11</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td>120</td><td><code>control_State00</code></td><td>Equals</td><td>true</td><td>true</td><td>120</td><td>13</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td>120</td><td><code>Line_RunCommand</code></td><td>Equals</td><td>false</td><td>false</td><td>120</td><td>13</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td>500</td><td><code>Line_FaultLatched</code></td><td>Equals</td><td>true</td><td>true</td><td>500</td><td>51</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td>500</td><td><code>Line_RunCommand</code></td><td>Equals</td><td>false</td><td>false</td><td>500</td><td>51</td><td><span class="badge pass">PASS</span></td></tr>
+<tr><td>500</td><td><code>Line_OverloadFault</code></td><td>Equals</td><td>true</td><td>true</td><td>500</td><td>51</td><td><span class="badge pass">PASS</span></td></tr>
+</tbody></table>
+<h2>Final Values</h2>
+<table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>control_Entered00</code></td><td>false</td></tr>
+<tr><td><code>control_Entered01</code></td><td>false</td></tr>
+<tr><td><code>control_Entered02</code></td><td>false</td></tr>
+<tr><td><code>control_Entered03</code></td><td>false</td></tr>
+<tr><td><code>control_Entered04</code></td><td>false</td></tr>
+<tr><td><code>control_Event00</code></td><td>false</td></tr>
+<tr><td><code>control_Event01</code></td><td>false</td></tr>
+<tr><td><code>control_Event02</code></td><td>false</td></tr>
+<tr><td><code>control_Event03</code></td><td>false</td></tr>
+<tr><td><code>control_Event04</code></td><td>false</td></tr>
+<tr><td><code>control_Event05</code></td><td>false</td></tr>
+<tr><td><code>control_Event06</code></td><td>false</td></tr>
+<tr><td><code>control_Event07</code></td><td>false</td></tr>
+<tr><td><code>control_Event08</code></td><td>false</td></tr>
+<tr><td><code>control_Event09</code></td><td>false</td></tr>
+<tr><td><code>control_Event10</code></td><td>false</td></tr>
+<tr><td><code>control_Event11</code></td><td>false</td></tr>
+<tr><td><code>control_Event12</code></td><td>false</td></tr>
+<tr><td><code>control_Event13</code></td><td>false</td></tr>
+<tr><td><code>control_Event14</code></td><td>false</td></tr>
+<tr><td><code>control_Event15</code></td><td>false</td></tr>
+<tr><td><code>control_Exited00</code></td><td>false</td></tr>
+<tr><td><code>control_Exited01</code></td><td>false</td></tr>
+<tr><td><code>control_Exited02</code></td><td>false</td></tr>
+<tr><td><code>control_Exited03</code></td><td>false</td></tr>
+<tr><td><code>control_Exited04</code></td><td>false</td></tr>
+<tr><td><code>control_Initialized</code></td><td>true</td></tr>
+<tr><td><code>control_Next00</code></td><td>true</td></tr>
+<tr><td><code>control_Next01</code></td><td>false</td></tr>
+<tr><td><code>control_Next02</code></td><td>false</td></tr>
+<tr><td><code>control_Next03</code></td><td>false</td></tr>
+<tr><td><code>control_Next04</code></td><td>false</td></tr>
+<tr><td><code>control_Snapshot00</code></td><td>true</td></tr>
+<tr><td><code>control_Snapshot01</code></td><td>false</td></tr>
+<tr><td><code>control_Snapshot02</code></td><td>false</td></tr>
+<tr><td><code>control_Snapshot03</code></td><td>false</td></tr>
+<tr><td><code>control_Snapshot04</code></td><td>false</td></tr>
+<tr><td><code>control_State00</code></td><td>true</td></tr>
+<tr><td><code>control_State01</code></td><td>false</td></tr>
+<tr><td><code>control_State02</code></td><td>false</td></tr>
+<tr><td><code>control_State03</code></td><td>false</td></tr>
+<tr><td><code>control_State04</code></td><td>false</td></tr>
+<tr><td><code>control_TimerQ12</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed00</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed01</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed02</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed03</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed04</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed05</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed06</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed07</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed08</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed09</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed10</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed11</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed13</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed14</code></td><td>false</td></tr>
+<tr><td><code>control_Untimed15</code></td><td>false</td></tr>
+<tr><td><code>control_Valid</code></td><td>true</td></tr>
+<tr><td><code>Line_AutoMode</code></td><td>true</td></tr>
+<tr><td><code>Line_AutoRunActive</code></td><td>true</td></tr>
+<tr><td><code>Line_EmergencyStopActive</code></td><td>false</td></tr>
+<tr><td><code>Line_FaultIndicator</code></td><td>true</td></tr>
+<tr><td><code>Line_FaultLatched</code></td><td>true</td></tr>
+<tr><td><code>Line_FaultReset</code></td><td>false</td></tr>
+<tr><td><code>Line_ManualJogCommand</code></td><td>false</td></tr>
+<tr><td><code>Line_ManualMode</code></td><td>false</td></tr>
+<tr><td><code>Line_OverloadFault</code></td><td>true</td></tr>
+<tr><td><code>Line_OverloadTripped</code></td><td>false</td></tr>
+<tr><td><code>Line_RunCommand</code></td><td>false</td></tr>
+<tr><td><code>Line_RunFeedback</code></td><td>false</td></tr>
+<tr><td><code>Line_StartButton</code></td><td>false</td></tr>
+<tr><td><code>Line_StartTimeoutFault</code></td><td>false</td></tr>
+<tr><td><code>Line_StopButton</code></td><td>false</td></tr>
+</tbody></table>
+</body>
+</html>

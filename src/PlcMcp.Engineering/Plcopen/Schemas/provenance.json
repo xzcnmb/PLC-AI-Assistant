@@ -1,0 +1,21 @@
+{
+  "standard": "PLCopen TC6 XML v2.01",
+  "namespace": "http://www.plcopen.org/xml/tc6_0201",
+  "verifiedOn": "2026-11-29",
+  "publisher": "PLCopen",
+  "discoveryPage": "https://www.plcopen.org/downloads/",
+  "downloadTitle": "PLCopen XML version 2.01 xsd file",
+  "archiveUrl": "https://www.plcopen.org/download_file/force/d397ab98-6a21-47d5-9fb1-37da9e94ef34/342/",
+  "archiveBytes": 7431,
+  "archiveSha256": "2e412f478a21fdedaf758cb7da19e333bcbf95e30b56ee24293f09dc32244b99",
+  "archiveEntry": "tc6_xml_v201.xsd",
+  "schemaBytes": 85975,
+  "schemaSha256": "591b92ba65018a77c32ab9e606abf27bd810cb1f7761d972a85689531c51e20f",
+  "modified": false,
+  "technicalSpecificationUrl": "https://www.plcopen.org/download_file/force/df0925d6-8953-4d87-a12d-f603ad25ddc6/342/",
+  "legalNoticeUrl": "https://www.plcopen.org/legal/legal-notice/",
+  "iprPolicyUrl": "https://www.plcopen.org/download_file/force/cc4b21e9-cf80-4309-aaf9-e5b95da3e1e1/342/",
+  "licenseObservation": "The official archive contains only the XSD and no standalone license. The official v2.01 specification states Copyright 2003-2009 PLCopen, all rights reserved. Section 3.2 of the PLCopen IPR Policy dated March 5, 2020 describes member/affiliate copyright rights. Project membership or a separate redistribution grant was not established. Do not describe this schema as MIT, GPL, public domain, or unrestricted open source.",
+  "redistributionClearance": "not_confirmed",
+  "scope": "Downloaded unchanged for the explicitly authorized local offline validation task. Distribution owner must establish applicable redistribution rights before shipping the schema or a binary embedding it. The IEC 61131-10 code-components archive is a different schema/namespace and was not substituted."
+}

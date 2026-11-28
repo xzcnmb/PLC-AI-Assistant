@@ -2,6 +2,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PlcMcp.Contracts\PlcMcp.Contracts.csproj" />
+    <PackageReference Include="JsonSchema.Net" Version="8.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\schemas\*.schema.json">
+      <LogicalName>PlcMcp.Engineering.Schemas.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Plcopen\Schemas\tc6_xml_v201.xsd" Condition="Exists('Plcopen\Schemas\tc6_xml_v201.xsd')">
+      <LogicalName>PlcMcp.Engineering.Plcopen.Schemas.tc6_xml_v201.xsd</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <PropertyGroup>

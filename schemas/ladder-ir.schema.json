@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ladder Program IR",
+  "description": "Serialized version 1.0 LadderProgram shape. Topological and reference checks remain the responsibility of LadderValidator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "programId"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "programId": { "type": "string", "minLength": 1 },
+    "networks": { "type": "array", "items": { "$ref": "#/$defs/network" } }
+  },
+  "$defs": {
+    "elementKind": {
+      "type": "string",
+      "enum": ["PowerRailLeft", "PowerRailRight", "Branch", "BranchJoin", "RungComment", "NormallyOpenContact", "NormallyClosedContact", "PositiveEdgeContact", "NegativeEdgeContact", "OutputCoil", "SetCoil", "ResetCoil", "NegatedCoil", "TimerOn", "TimerOff", "TimerPulse", "CounterUp", "CounterDown", "CounterUpDown", "Compare", "Move", "Arithmetic", "FunctionBlockCall", "VendorInstruction"]
+    },
+    "port": {
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": { "id": { "type": "string" }, "direction": { "type": "string", "default": "in" } }
+    },
+    "node": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 }, "kind": { "$ref": "#/$defs/elementKind" },
+        "variable": { "type": ["string", "null"] }, "parameters": { "type": "object", "additionalProperties": { "type": "string" } },
+        "ports": { "type": "array", "items": { "$ref": "#/$defs/port" } },
+        "sourceRequirementIds": { "type": "array", "items": { "type": "string" } }, "comment": { "type": ["string", "null"] }
+      }
+    },
+    "connection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "sourceNodeId", "sourcePortId", "targetNodeId", "targetPortId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 }, "sourceNodeId": { "type": "string", "minLength": 1 },
+        "sourcePortId": { "type": "string" }, "targetNodeId": { "type": "string", "minLength": 1 }, "targetPortId": { "type": "string" }
+      }
+    },
+    "network": {
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 }, "title": { "type": ["string", "null"] },
+        "comment": { "type": ["string", "null"] }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "connections": { "type": "array", "items": { "$ref": "#/$defs/connection" } }
+      }
+    }
+  }
+}

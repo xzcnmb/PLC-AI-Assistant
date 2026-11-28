@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PLC Requirement Analysis Proposal",
+  "description": "Structured proposal returned by a requirement-analysis provider. Omitted collection properties default to empty collections in the provider; explicitly supplied properties are strictly validated.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requirements": { "type": "array", "items": { "$ref": "plc-engineering-project.schema.json#/$defs/requirement" } },
+    "variables": { "type": "array", "items": { "$ref": "plc-engineering-project.schema.json#/$defs/variable" } },
+    "devices": { "type": "array", "items": { "$ref": "plc-engineering-project.schema.json#/$defs/device" } },
+    "stateMachines": { "type": "array", "items": { "$ref": "plc-engineering-project.schema.json#/$defs/stateMachine" } },
+    "interlocks": { "type": "array", "items": { "$ref": "plc-engineering-project.schema.json#/$defs/interlock" } },
+    "alarms": { "type": "array", "items": { "$ref": "plc-engineering-project.schema.json#/$defs/alarm" } },
+    "clarificationQuestions": { "type": "array", "items": { "type": "string" } },
+    "description": { "type": ["string", "null"] }
+  }
+}

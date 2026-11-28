@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "startup-feedback-timeout",
+  "title": "REQ-004: startup-feedback-timeout",
+  "cycleMs": 10,
+  "initialValues": {
+    "line_AutoMode": true
+  },
+  "steps": [
+    {
+      "atMs": 10,
+      "setInputs": {
+        "line_StartButton": true
+      }
+    },
+    {
+      "atMs": 20,
+      "setInputs": {
+        "line_StartButton": false
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "atMs": 10,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-004: post-scan acceptance"
+    },
+    {
+      "atMs": 2000,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-004: post-scan acceptance"
+    },
+    {
+      "atMs": 2000,
+      "variable": "Line_FaultLatched",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-004: post-scan acceptance"
+    },
+    {
+      "atMs": 2010,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-004: post-scan acceptance"
+    },
+    {
+      "atMs": 2010,
+      "variable": "control_State00",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-004: post-scan acceptance"
+    },
+    {
+      "atMs": 2010,
+      "variable": "Line_FaultLatched",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-004: post-scan acceptance"
+    },
+    {
+      "atMs": 2010,
+      "variable": "Line_StartTimeoutFault",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-004: post-scan acceptance"
+    },
+    {
+      "atMs": 2010,
+      "variable": "Line_OverloadFault",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-004: post-scan acceptance"
+    }
+  ]
+}

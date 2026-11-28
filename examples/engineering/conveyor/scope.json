@@ -1,0 +1,22 @@
+{
+  "compiledMachineId": "SM-ConveyorMotor",
+  "isPartialCompilation": true,
+  "uncompiledObjectIds": [
+    "alarm:ALM-ConveyorMotor-OVERLOAD",
+    "alarm:ALM-ConveyorMotor-START-TIMEOUT",
+    "device:ConveyorMotor",
+    "interlock:ILK-ConveyorMotor-ESTOP-STATUS",
+    "interlock:ILK-ConveyorMotor-MODE-MUTEX",
+    "interlock:ILK-ConveyorMotor-OVERLOAD",
+    "interlock:ILK-ConveyorMotor-PERMISSIVE"
+  ],
+  "uncompiledObjectCount": 7,
+  "uncompiledObjectListTruncated": false,
+  "isVendorNativeArtifact": false,
+  "isVendorNativePackage": false,
+  "vendorCompile": {
+    "status": "not_run"
+  },
+  "reviewStatus": "pending",
+  "approvalStatus": "not_verified"
+}

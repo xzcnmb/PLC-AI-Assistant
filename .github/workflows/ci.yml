@@ -34,6 +34,10 @@ jobs:
       - name: Restore PlcMcp.slnx
         run: dotnet restore PlcMcp.slnx
 
+      - name: Initialize authoritative PLCopen TC6 schema
+        shell: pwsh
+        run: ./scripts/Initialize-PlcopenTc6Schema.ps1
+
       - name: Build PlcMcp.slnx (Release)
         run: dotnet build PlcMcp.slnx -c Release --no-restore
 

@@ -238,6 +238,15 @@ catch (OperationCanceledException)
 }
 finally
 {
+    try
+    {
+        await router.DisposeAsync();
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Engineering workflow shutdown cleanup failed: {ex.Message}");
+    }
+
     // Clean up any owned AutoShop experiment instance (identity re-verified; journal recovery).
     if (governance.AutoShopInject is not null)
     {
