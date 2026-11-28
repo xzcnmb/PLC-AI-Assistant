@@ -1,0 +1,514 @@
+[
+  {
+    "scenarioId": "normal-start",
+    "requirementIds": [
+      "REQ-001"
+    ],
+    "assertions": [
+      {
+        "atMs": 0,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-001: post-scan acceptance"
+      },
+      {
+        "atMs": 0,
+        "variable": "control_State01",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-001: post-scan acceptance"
+      },
+      {
+        "atMs": 10,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-001: post-scan acceptance"
+      },
+      {
+        "atMs": 10,
+        "variable": "control_State03",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-001: post-scan acceptance"
+      },
+      {
+        "atMs": 20,
+        "variable": "control_State02",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-001: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-001: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-001: post-scan acceptance"
+      }
+    ]
+  },
+  {
+    "scenarioId": "normal-stop",
+    "requirementIds": [
+      "REQ-002"
+    ],
+    "assertions": [
+      {
+        "atMs": 20,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-002: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-002: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "control_State04",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-002: post-scan acceptance"
+      },
+      {
+        "atMs": 110,
+        "variable": "control_State01",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-002: post-scan acceptance"
+      },
+      {
+        "atMs": 150,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-002: post-scan acceptance"
+      },
+      {
+        "atMs": 150,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-002: post-scan acceptance"
+      }
+    ]
+  },
+  {
+    "scenarioId": "overload",
+    "requirementIds": [
+      "REQ-003"
+    ],
+    "assertions": [
+      {
+        "atMs": 20,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-003: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-003: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "control_State00",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-003: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-003: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_FaultIndicator",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-003: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_OverloadFault",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-003: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_StartTimeoutFault",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-003: post-scan acceptance"
+      },
+      {
+        "atMs": 200,
+        "variable": "Line_OverloadFault",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-003: post-scan acceptance"
+      }
+    ]
+  },
+  {
+    "scenarioId": "startup-feedback-timeout",
+    "requirementIds": [
+      "REQ-004"
+    ],
+    "assertions": [
+      {
+        "atMs": 10,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-004: post-scan acceptance"
+      },
+      {
+        "atMs": 2000,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-004: post-scan acceptance"
+      },
+      {
+        "atMs": 2000,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-004: post-scan acceptance"
+      },
+      {
+        "atMs": 2010,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-004: post-scan acceptance"
+      },
+      {
+        "atMs": 2010,
+        "variable": "control_State00",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-004: post-scan acceptance"
+      },
+      {
+        "atMs": 2010,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-004: post-scan acceptance"
+      },
+      {
+        "atMs": 2010,
+        "variable": "Line_StartTimeoutFault",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-004: post-scan acceptance"
+      },
+      {
+        "atMs": 2010,
+        "variable": "Line_OverloadFault",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-004: post-scan acceptance"
+      }
+    ]
+  },
+  {
+    "scenarioId": "no-restart-without-reset",
+    "requirementIds": [
+      "REQ-005"
+    ],
+    "assertions": [
+      {
+        "atMs": 100,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-005: post-scan acceptance"
+      },
+      {
+        "atMs": 120,
+        "variable": "control_State00",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-005: post-scan acceptance"
+      },
+      {
+        "atMs": 120,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-005: post-scan acceptance"
+      },
+      {
+        "atMs": 500,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-005: post-scan acceptance"
+      },
+      {
+        "atMs": 500,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-005: post-scan acceptance"
+      },
+      {
+        "atMs": 500,
+        "variable": "Line_OverloadFault",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-005: post-scan acceptance"
+      }
+    ]
+  },
+  {
+    "scenarioId": "manual-reset",
+    "requirementIds": [
+      "REQ-006"
+    ],
+    "assertions": [
+      {
+        "atMs": 110,
+        "variable": "control_State00",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 110,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 120,
+        "variable": "control_State00",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 120,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 140,
+        "variable": "control_State01",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 140,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 140,
+        "variable": "Line_FaultLatched",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 140,
+        "variable": "Line_OverloadFault",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 140,
+        "variable": "Line_StartTimeoutFault",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 150,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-006: post-scan acceptance"
+      },
+      {
+        "atMs": 160,
+        "variable": "control_State02",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-006: post-scan acceptance"
+      }
+    ]
+  },
+  {
+    "scenarioId": "auto-manual-exclusion",
+    "requirementIds": [
+      "REQ-007"
+    ],
+    "assertions": [
+      {
+        "atMs": 0,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 10,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 10,
+        "variable": "control_State01",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 20,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 30,
+        "variable": "control_State02",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 110,
+        "variable": "control_State01",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 120,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 130,
+        "variable": "control_State02",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-007: post-scan acceptance"
+      },
+      {
+        "atMs": 200,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-007: post-scan acceptance"
+      }
+    ]
+  },
+  {
+    "scenarioId": "emergency-stop-status",
+    "requirementIds": [
+      "REQ-008"
+    ],
+    "assertions": [
+      {
+        "atMs": 20,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-008: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-008: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "control_State00",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-008: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_FaultIndicator",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-008: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_OverloadFault",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-008: post-scan acceptance"
+      },
+      {
+        "atMs": 100,
+        "variable": "Line_StartTimeoutFault",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-008: post-scan acceptance"
+      },
+      {
+        "atMs": 110,
+        "variable": "Line_RunCommand",
+        "operator": "Equals",
+        "expected": false,
+        "comment": "REQ-008: post-scan acceptance"
+      },
+      {
+        "atMs": 110,
+        "variable": "control_State00",
+        "operator": "Equals",
+        "expected": true,
+        "comment": "REQ-008: post-scan acceptance"
+      }
+    ]
+  }
+]

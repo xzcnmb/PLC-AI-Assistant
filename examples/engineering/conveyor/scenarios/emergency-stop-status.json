@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "emergency-stop-status",
+  "title": "REQ-008: emergency-stop-status",
+  "cycleMs": 10,
+  "initialValues": {
+    "line_AutoMode": true
+  },
+  "steps": [
+    {
+      "atMs": 10,
+      "setInputs": {
+        "line_StartButton": true
+      }
+    },
+    {
+      "atMs": 20,
+      "setInputs": {
+        "line_StartButton": false,
+        "line_RunFeedback": true
+      }
+    },
+    {
+      "atMs": 100,
+      "setInputs": {
+        "line_EmergencyStopActive": true
+      }
+    },
+    {
+      "atMs": 110,
+      "setInputs": {
+        "line_EmergencyStopActive": false,
+        "line_RunFeedback": false,
+        "line_StartButton": true
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "atMs": 20,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-008: post-scan acceptance"
+    },
+    {
+      "atMs": 100,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-008: post-scan acceptance"
+    },
+    {
+      "atMs": 100,
+      "variable": "control_State00",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-008: post-scan acceptance"
+    },
+    {
+      "atMs": 100,
+      "variable": "Line_FaultIndicator",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-008: post-scan acceptance"
+    },
+    {
+      "atMs": 100,
+      "variable": "Line_OverloadFault",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-008: post-scan acceptance"
+    },
+    {
+      "atMs": 100,
+      "variable": "Line_StartTimeoutFault",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-008: post-scan acceptance"
+    },
+    {
+      "atMs": 110,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-008: post-scan acceptance"
+    },
+    {
+      "atMs": 110,
+      "variable": "control_State00",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-008: post-scan acceptance"
+    }
+  ]
+}

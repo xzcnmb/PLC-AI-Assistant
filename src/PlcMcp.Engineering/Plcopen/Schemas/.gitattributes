@@ -1,0 +1,2 @@
+# The original PLCopen bytes are SHA-pinned. Never normalize their line endings.
+tc6_xml_v201.xsd -text

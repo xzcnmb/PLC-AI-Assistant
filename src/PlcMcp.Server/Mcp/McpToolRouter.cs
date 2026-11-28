@@ -10,6 +10,7 @@ using PlcMcp.Runtime.Monitoring;
 using PlcMcp.Server.Governance;
 using PlcMcp.Engineering.Jobs;
 using PlcMcp.Engineering.Models;
+using PlcMcp.Engineering.Requirements;
 using PlcMcp.Engineering.Hmi;
 using PlcMcp.Engineering.Workers.AutoShop;
 using PlcMcp.Engineering.Workers.Codesys;
@@ -23,15 +24,37 @@ public sealed class McpToolRouter
     private readonly PlcRuntimeService _service;
     private readonly ServerGovernanceServices _governance;
     private readonly MonitoringService _monitoring;
+    private readonly IRequirementAnalysisProvider? _requirementAnalysisProvider;
+    private readonly IDisposable? _ownedRequirementAnalysisProvider;
     private readonly Dictionary<string, Func<JsonElement, CancellationToken, Task<object>>> _handlers;
     private readonly List<ToolDescriptor> _descriptors;
+    private readonly object _engineeringWorkflowExecutorSync = new();
+    private EngineeringWorkflowJobExecutor? _engineeringWorkflowExecutor;
 
-    public McpToolRouter(PlcRuntimeHost host, ServerGovernanceServices? governance = null)
+    public McpToolRouter(
+        PlcRuntimeHost host,
+        ServerGovernanceServices? governance = null,
+        IRequirementAnalysisProvider? requirementAnalysisProvider = null,
+        bool enableEnvironmentRequirementProvider = true)
     {
         _host = host;
         _service = host.Service;
         _monitoring = new MonitoringService(_service);
         _governance = governance ?? new ServerGovernanceServices(Path.Combine(AppContext.BaseDirectory, "data"));
+        if (requirementAnalysisProvider is not null)
+        {
+            _requirementAnalysisProvider = requirementAnalysisProvider;
+        }
+        else if (enableEnvironmentRequirementProvider)
+        {
+            OpenAiCompatibleRequirementProviderOptions providerOptions = OpenAiCompatibleRequirementProviderOptions.FromEnvironment();
+            if (providerOptions.Enabled)
+            {
+                var ownedProvider = new OpenAiCompatibleRequirementAnalysisProvider(providerOptions);
+                _requirementAnalysisProvider = ownedProvider;
+                _ownedRequirementAnalysisProvider = ownedProvider;
+            }
+        }
         _handlers = new(StringComparer.OrdinalIgnoreCase);
         _descriptors = new();
 
@@ -308,6 +331,34 @@ public sealed class McpToolRouter
         }
     }
 
+    private EngineeringWorkflowJobExecutor GetEngineeringWorkflowExecutor()
+    {
+        lock (_engineeringWorkflowExecutorSync)
+        {
+            return _engineeringWorkflowExecutor ??= new EngineeringWorkflowJobExecutor(
+                _governance.EngineeringWorkflowJobs,
+                Path.Combine(_governance.DataRoot, "engineering-job-responses"),
+                (context, cancellationToken) => EngineeringWorkflowJobMcpHandlers.ExecuteOperationAsync(
+                    context,
+                    cancellationToken,
+                    _governance.EngineeringProjects));
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        EngineeringWorkflowJobExecutor? executor;
+        lock (_engineeringWorkflowExecutorSync)
+        {
+            executor = _engineeringWorkflowExecutor;
+            _engineeringWorkflowExecutor = null;
+        }
+
+        if (executor is not null)
+            await executor.DisposeAsync().ConfigureAwait(false);
+        _ownedRequirementAnalysisProvider?.Dispose();
+    }
+
     public IReadOnlyList<ToolDescriptor> ToolDescriptors => _descriptors;
 
     public async Task<object> CallToolAsync(string name, JsonElement args, CancellationToken cancellationToken)
@@ -344,6 +395,22 @@ public sealed class McpToolRouter
         {
             throw;
         }
+        catch (EngineeringWorkflowJobStoreException ex)
+        {
+            return CreateToolCallResult(isError: true, new
+            {
+                status = "invalid",
+                diagnostics = new[] { new { code = ex.Code, message = ex.Message, path = ex.Path, severity = "Error" } }
+            }, ex.Message);
+        }
+        catch (EngineeringProjectStoreException ex)
+        {
+            return CreateToolCallResult(isError: true, new
+            {
+                status = ex.Code == "E_PROJECT_CONFLICT" ? "conflict" : "invalid",
+                diagnostics = new[] { new { code = ex.Code, message = ex.Message, path = ex.Path, severity = "Error" } }
+            }, ex.Message);
+        }
         catch (ArgumentException ex)
         {
             return CreateToolCallResult(isError: true, new { error = ex.Message }, ex.Message);
@@ -365,6 +432,261 @@ public sealed class McpToolRouter
 
     private void RegisterTools()
     {
+        Register(
+            name: "plc_engineering_validate",
+            description: "Validates an inline Engineering Project or Ladder IR JSON payload (maximum 65,536 characters and depth 32; unknown fields are rejected). Returns machine-readable diagnostics; vendor compilation is not run.",
+            readOnly: true,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    schema = new { type = "string", @enum = new[] { "project", "ladder" } },
+                    payload = new { type = "string", minLength = 1, maxLength = EngineeringMcpHandlers.MaxPayloadChars }
+                },
+                required = new[] { "schema", "payload" },
+                additionalProperties = false
+            },
+            handler: EngineeringMcpHandlers.ValidateAsync);
+
+        Register(
+            name: "plc_engineering_render_ladder",
+            description: "Renders a bounded preview-only SVG from inline Ladder IR or a controlled artifact reference. Payload is at most 65,536 characters: supply LadderProgram JSON, or {projectId,programArtifactId,networkOffset?,networkLimit?,viewportWidth?} as JSON string or object. Pages contain at most 20 networks (default 10); width is 512..8192 (default 4096). References validate the complete stored program before paging. isComplete describes geometry; textTruncated separately discloses shortened labels. persistPreview=true stores the SVG under the referenced project (or the explicit inline projectId). Vendor compilation is not run.",
+            readOnly: false,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    schema = new { type = "string", @enum = new[] { "ladder" } },
+                    payload = new
+                    {
+                        oneOf = new object[]
+                        {
+                            new { type = "string", minLength = 1, maxLength = EngineeringMcpHandlers.MaxPayloadChars },
+                            new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    projectId = new { type = "string", minLength = 1, maxLength = EngineeringProjectArtifactStore.MaxProjectIdChars },
+                                    programArtifactId = new { type = "string", minLength = 1, maxLength = 128 },
+                                    networkOffset = new { type = "integer", minimum = 0 },
+                                    networkLimit = new { type = "integer", minimum = 1, maximum = 20 },
+                                    viewportWidth = new { type = "integer", minimum = 512, maximum = 8192 }
+                                },
+                                required = new[] { "projectId", "programArtifactId" },
+                                additionalProperties = false
+                            }
+                        }
+                    },
+                    persistPreview = new { type = "boolean" },
+                    projectId = new { type = "string", minLength = 1, maxLength = EngineeringProjectArtifactStore.MaxProjectIdChars }
+                },
+                required = new[] { "schema", "payload" },
+                additionalProperties = false
+            },
+            handler: (args, ct) => EngineeringMcpHandlers.PreviewLadderSvgAsync(args, ct, _governance.EngineeringProjects));
+
+        RegisterEngineeringWorkflowTool("plc_engineering_create_project", "Validates and persists a structured offline PLC Engineering Project draft under the configured data root. Existing project ids are immutable in this slice; no vendor artifact is claimed.", false,
+            (args, ct) => EngineeringWorkflowMcpHandlers.CreateProjectAsync(args, ct, _governance.EngineeringProjects));
+        Register(
+            "plc_engineering_capabilities",
+            "Returns the implemented engineering capability matrix for an explicitly named vendor/product line/CPU/IDE/runtime tuple. This is repository evidence only; it does not inspect local installations or claim exact target validation.",
+            readOnly: true,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    vendor = new { type = "string", minLength = 1, maxLength = 64 },
+                    productLine = new { type = "string", minLength = 1, maxLength = 64 },
+                    cpuModel = new { type = "string", maxLength = 128 },
+                    engineeringSoftwareName = new { type = "string", maxLength = 128 },
+                    engineeringSoftwareVersion = new { type = "string", maxLength = 64 },
+                    runtimeVersion = new { type = "string", maxLength = 64 }
+                },
+                required = new[] { "vendor", "productLine" },
+                additionalProperties = false
+            },
+            handler: EngineeringWorkflowMcpHandlers.GetEngineeringCapabilitiesAsync);
+        Register(
+            "plc_engineering_analyze_requirements",
+            "Normalizes a structured requirement proposal by default. An explicitly selected analysisMode='llm' uses the configured OpenAI-compatible provider only when PLC_MCP_LLM_ENABLED=true.",
+            readOnly: true,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    payload = new { type = "string", minLength = 1, maxLength = EngineeringWorkflowMcpHandlers.MaxPayloadChars }
+                },
+                required = new[] { "payload" },
+                additionalProperties = false
+            },
+            handler: (args, ct) => EngineeringWorkflowMcpHandlers.AnalyzeRequirementsAsync(args, ct, _requirementAnalysisProvider),
+            openWorld: true);
+        Register(
+            "plc_engineering_get_questions",
+            "Returns clarification questions from a structured proposal by default, or uses the configured OpenAI-compatible provider when analysisMode='llm' is explicitly selected.",
+            readOnly: true,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    payload = new { type = "string", minLength = 1, maxLength = EngineeringWorkflowMcpHandlers.MaxPayloadChars }
+                },
+                required = new[] { "payload" },
+                additionalProperties = false
+            },
+            handler: (args, ct) => EngineeringWorkflowMcpHandlers.GetQuestionsAsync(args, ct, _requirementAnalysisProvider),
+            openWorld: true);
+        RegisterEngineeringWorkflowTool("plc_engineering_generate_io", "Generates deterministic I/O suggestions and variables; physical addresses remain unassigned unless explicitly confirmed.", false, EngineeringWorkflowMcpHandlers.GenerateIoAsync);
+        RegisterEngineeringWorkflowTool("plc_engineering_generate_logic", "Generates a bounded conveyor/motor control project plan with state, interlock, alarm, and trace metadata.", false, EngineeringWorkflowMcpHandlers.PlanControlAsync);
+        RegisterEngineeringGenerationTool(
+            "plc_engineering_generate_ladder",
+            "Generates deterministic Ladder IR from Boolean/TON specifications or an explicitly selected bounded state machine. Persistence retains the validated source and stores lowered memory in a distinct revision.",
+            (args, ct) => EngineeringWorkflowMcpHandlers.GenerateLadderAsync(args, ct, _governance.EngineeringProjects));
+        RegisterEngineeringGenerationTool(
+            "plc_engineering_generate_st",
+            "Generates deterministic bounded IEC ST with Boolean logic and TON, or lowers an explicitly selected state machine. This is auxiliary source, without vendor compilation.",
+            (args, ct) => EngineeringWorkflowMcpHandlers.GenerateStructuredTextAsync(args, ct, _governance.EngineeringProjects));
+        Register(
+            name: "plc_engineering_run_tests",
+            description: "Runs Level 0 structural validation or vendor-neutral Level 1 simulation (default). Payload accepts inline project/program/variables or {projectId,programArtifactId,scenario?}; references load the complete stored Project and Ladder IR with verified hashes and do not accept caller variable overrides. scenario is required for Level 1. Explicit persistence flags store content-addressed outputs under the referenced or explicit projectId. No vendor compiler or PLC is called.",
+            readOnly: false,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    payload = new { type = "string", minLength = 1, maxLength = EngineeringWorkflowMcpHandlers.MaxPayloadChars },
+                    level = new { type = "integer", @enum = new[] { 0, 1 }, description = "0 validates project and Ladder IR without executing scans; 1 runs the bounded simulator (default)." },
+                    reportFormat = new
+                    {
+                        type = "string",
+                        @enum = new[] { "none", "json", "markdown", "html" },
+                        description = "Optional bounded simulation report format: none (default), json, markdown, or html."
+                    },
+                    persistReport = new { type = "boolean", description = "When true, persist the generated report under the specified existing projectId." },
+                    persistResult = new { type = "boolean", description = "When true, persist the raw Level 1 SimulationResult JSON under the specified existing projectId." },
+                    projectId = new { type = "string", minLength = 1, maxLength = EngineeringProjectArtifactStore.MaxProjectIdChars }
+                },
+                required = new[] { "payload" },
+                additionalProperties = false
+            },
+            handler: (args, ct) => EngineeringWorkflowMcpHandlers.RunTestsAsync(args, ct, _governance.EngineeringProjects));
+        RegisterEngineeringWorkflowTool("plc_engineering_compare", "Compares two inline structured engineering JSON values by canonical serialization and SHA-256.", true, EngineeringWorkflowMcpHandlers.CompareAsync);
+        Register(
+            "plc_engineering_get_artifacts",
+            "Returns persisted project artifact hashes by projectId, or hash evidence for an inline engineering payload.",
+            readOnly: true,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                oneOf = new object[]
+                {
+                    new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            projectId = new { type = "string", minLength = 1, maxLength = EngineeringProjectArtifactStore.MaxProjectIdChars }
+                        },
+                        required = new[] { "projectId" },
+                        additionalProperties = false
+                    },
+                    new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            payload = new { type = "string", minLength = 1, maxLength = EngineeringWorkflowMcpHandlers.MaxPayloadChars }
+                        },
+                        required = new[] { "payload" },
+                        additionalProperties = false
+                    }
+                },
+            },
+            handler: (args, ct) => EngineeringWorkflowMcpHandlers.GetArtifactsAsync(args, ct, _governance.EngineeringProjects));
+        RegisterEngineeringWorkflowTool("plc_engineering_build", "Requests a vendor-native offline build. No verified vendor-native backend is configured, so this fails closed.", false, EngineeringWorkflowMcpHandlers.UnsupportedBuildAsync);
+        RegisterEngineeringWorkflowTool("plc_engineering_export", "Exports packageKind=offline_review_bundle as a persisted review ZIP, or packageKind=plcopen_ld_xml with projectId/programArtifactId as offline XSD-validated PLCopen LD XML. All outputs remain non-native, uncompiled and subject to review; vendor-native packages remain unsupported.", false,
+            (args, ct) => EngineeringOfflineReviewBundleMcpHandlers.ExportAsync(args, ct, _governance.EngineeringProjects, Path.Combine(_governance.DataRoot, "engineering-projects")));
+        Register(
+            "plc_engineering_start_job",
+            "Starts a bounded asynchronous engineering workflow job. Jobs are vendor-neutral unless a separately verified vendor backend is configured.",
+            readOnly: false,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    workflowKind = new { type = "string", @enum = new[] { "run_tests", "generate_ladder", "generate_st" } },
+                    timeoutMs = new { type = "integer", minimum = 1, maximum = EngineeringWorkflowJobStore.MaximumTimeoutMs, @default = EngineeringWorkflowJobStore.DefaultTimeoutMs },
+                    level = new { type = "integer", minimum = 0, maximum = 1, @default = 1 },
+                    projectId = new { type = "string", minLength = 1, maxLength = EngineeringProjectArtifactStore.MaxProjectIdChars },
+                    payload = new { type = "string", minLength = 1, maxLength = EngineeringWorkflowMcpHandlers.MaxPayloadChars },
+                    reportFormat = new { type = "string", @enum = new[] { "none", "json", "markdown", "html" } },
+                    persistReport = new { type = "boolean" },
+                    persistResult = new { type = "boolean" },
+                    persistArtifact = new { type = "boolean" }
+                },
+                required = new[] { "workflowKind", "projectId", "payload" },
+                additionalProperties = false
+            },
+            handler: (args, ct) => EngineeringWorkflowJobMcpHandlers.StartAsync(
+                args,
+                ct,
+                GetEngineeringWorkflowExecutor(),
+                _governance.EngineeringProjects,
+                _governance.Audit));
+        Register(
+            "plc_engineering_get_job_status",
+            "Returns persisted state, progress, lifecycle events, and a hash-validated result for an engineering workflow job.",
+            readOnly: true,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new { jobId = new { type = "string", minLength = 1, maxLength = 64 } },
+                required = new[] { "jobId" },
+                additionalProperties = false
+            },
+            handler: (args, ct) => EngineeringWorkflowJobMcpHandlers.GetStatusAsync(args, ct, GetEngineeringWorkflowExecutor()));
+        Register(
+            "plc_engineering_cancel_job",
+            "Requests cooperative cancellation of a pending or running engineering workflow job.",
+            readOnly: false,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new { jobId = new { type = "string", minLength = 1, maxLength = 64 } },
+                required = new[] { "jobId" },
+                additionalProperties = false
+            },
+            handler: (args, ct) => EngineeringWorkflowJobMcpHandlers.CancelAsync(
+                args,
+                ct,
+                GetEngineeringWorkflowExecutor(),
+                _governance.Audit));
+        Register(
+            name: "plc_engineering_get_job",
+            description: "Queries an existing persisted governance job by jobId without starting a new build.",
+            readOnly: true,
+            destructive: false,
+            schema: new { type = "object", properties = new { jobId = new { type = "string" } }, required = new[] { "jobId" }, additionalProperties = false },
+            handler: HandleGetJobAsync);
+
         Register(
             name: "plc_list_targets",
             description: "Lists all configured PLC targets and simulation connection profiles.",
@@ -678,6 +1000,54 @@ public sealed class McpToolRouter
         }
     }
 
+    private void RegisterEngineeringWorkflowTool(
+        string name,
+        string description,
+        bool readOnly,
+        Func<JsonElement, CancellationToken, Task<object>> handler)
+    {
+        Register(
+            name,
+            description,
+            readOnly,
+            destructive: !readOnly,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    payload = new { type = "string", minLength = 1, maxLength = EngineeringWorkflowMcpHandlers.MaxPayloadChars }
+                },
+                required = new[] { "payload" },
+                additionalProperties = false
+            },
+            handler);
+    }
+
+    private void RegisterEngineeringGenerationTool(
+        string name,
+        string description,
+        Func<JsonElement, CancellationToken, Task<object>> handler)
+    {
+        Register(
+            name,
+            description,
+            readOnly: false,
+            destructive: false,
+            schema: new
+            {
+                type = "object",
+                properties = new
+                {
+                    payload = new { type = "string", minLength = 1, maxLength = EngineeringWorkflowMcpHandlers.MaxPayloadChars },
+                    persistArtifact = new { type = "boolean", description = "Explicitly persist the generated Ladder IR or Structured Text as a project artifact." }
+                },
+                required = new[] { "payload" },
+                additionalProperties = false
+            },
+            handler);
+    }
+
     private void Register(
         string name,
         string description,
@@ -693,7 +1063,11 @@ public sealed class McpToolRouter
             OpenWorldHint: openWorld);
 
         _descriptors.Add(new ToolDescriptor(name, description, readOnly, destructive, schema, annotations));
-        _handlers[name] = handler;
+        _handlers[name] = name is "plc_engineering_create_project" or "plc_engineering_generate_ladder"
+            or "plc_engineering_generate_st" or "plc_engineering_run_tests"
+            or "plc_engineering_render_ladder" or "plc_engineering_export"
+            ? (args, ct) => EngineeringOperationAudit.ExecuteAsync(name, args, ct, _governance.Audit, handler)
+            : handler;
     }
 
     private Task<object> HandleListTargetsAsync(JsonElement args, CancellationToken cancellationToken)

@@ -1,0 +1,1152 @@
+{
+  "schemaVersion": "1.0",
+  "evidenceKind": "offline-conveyor-acceptance-evidence",
+  "provider": "deterministic_mock_structured_requirement_provider",
+  "simulationLevel": 1,
+  "isVendorNativePackage": false,
+  "vendorCompile": {
+    "status": "not_run"
+  },
+  "scope": {
+    "compiledMachineId": "SM-ConveyorMotor",
+    "isPartialCompilation": true,
+    "uncompiledObjectIds": [
+      "alarm:ALM-ConveyorMotor-OVERLOAD",
+      "alarm:ALM-ConveyorMotor-START-TIMEOUT",
+      "device:ConveyorMotor",
+      "interlock:ILK-ConveyorMotor-ESTOP-STATUS",
+      "interlock:ILK-ConveyorMotor-MODE-MUTEX",
+      "interlock:ILK-ConveyorMotor-OVERLOAD",
+      "interlock:ILK-ConveyorMotor-PERMISSIVE"
+    ],
+    "uncompiledObjectCount": 7,
+    "uncompiledObjectListTruncated": false,
+    "isVendorNativeArtifact": false,
+    "isVendorNativePackage": false,
+    "vendorCompile": {
+      "status": "not_run"
+    },
+    "reviewStatus": "pending",
+    "approvalStatus": "not_verified"
+  },
+  "timing": {
+    "cycleMs": 10,
+    "startFeedbackPresetMs": 2000,
+    "timeoutScenarioId": "startup-feedback-timeout",
+    "startCommandAtMs": 10,
+    "lastBoundaryBeforeTimeoutMs": 2000,
+    "firstFaultBoundaryMs": 2010,
+    "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+  },
+  "inlinePayloadLimits": {
+    "currentWorkflowPayloadLimitChars": 131072,
+    "maximumLevel1PayloadChars": 306184,
+    "level0PayloadChars": 319326,
+    "exceedsCurrentWorkflowInputLimit": true
+  },
+  "sourceProjectId": "conveyor-architecture-11",
+  "expandedProjectId": "conveyor-architecture-11",
+  "scenarios": [
+    {
+      "scenarioId": "normal-start",
+      "requirementIds": [
+        "REQ-001"
+      ],
+      "passed": true,
+      "scanCount": 11,
+      "assertionCount": 7,
+      "passedAssertions": 7,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "2fa37ff7d3cf107488c02a6df5cd48a515aebdd9b104e2aa52af9643dac4810e",
+      "traceHash": "b25d2fc6ff25134afa30af0426c6ef75bda0fe64b80c70fcef50640b33ceae99"
+    },
+    {
+      "scenarioId": "normal-stop",
+      "requirementIds": [
+        "REQ-002"
+      ],
+      "passed": true,
+      "scanCount": 16,
+      "assertionCount": 6,
+      "passedAssertions": 6,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "a2d0b69ee1ac45129ba8baf1f8d17590056c7783d80144fd608e212363663a57",
+      "traceHash": "4fc3989b71d95a4d77a66fe5f926baef63a1ca53f36f6bc787c824c4a0d42540"
+    },
+    {
+      "scenarioId": "overload",
+      "requirementIds": [
+        "REQ-003"
+      ],
+      "passed": true,
+      "scanCount": 21,
+      "assertionCount": 8,
+      "passedAssertions": 8,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "a446f051c1552cd785275ca9c3842a54c881d1d46afef8f0ca2eb6ccaaab5d9d",
+      "traceHash": "c9533713e8a182ec74a3529650fac07a448f9ba235664f23816b671cf607befc"
+    },
+    {
+      "scenarioId": "startup-feedback-timeout",
+      "requirementIds": [
+        "REQ-004"
+      ],
+      "passed": true,
+      "scanCount": 202,
+      "assertionCount": 8,
+      "passedAssertions": 8,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "1b9ea86c375bd12c83d7a115be1390e8a799ac0b612d40df91a227dccbc36b7d",
+      "traceHash": "125d7014d3ed414081369109188209cc900273bc12fecd1ffb4fa7d4fc812b52"
+    },
+    {
+      "scenarioId": "no-restart-without-reset",
+      "requirementIds": [
+        "REQ-005"
+      ],
+      "passed": true,
+      "scanCount": 51,
+      "assertionCount": 6,
+      "passedAssertions": 6,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "9b74ff185ac6b07352f93f307b5aeb083c7ddcaa1597118b66bf15da777195f4",
+      "traceHash": "96d1ee4d3e17749c76915a5a309b583540c897dbea3f1cd86c745648feeb4adc"
+    },
+    {
+      "scenarioId": "manual-reset",
+      "requirementIds": [
+        "REQ-006"
+      ],
+      "passed": true,
+      "scanCount": 17,
+      "assertionCount": 11,
+      "passedAssertions": 11,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "8250e4cd28769a00848c6d2561fbb7b7b80af8ccaec6dc47d6b8ca44932dabc8",
+      "traceHash": "e9a95e25aaac8a050f7f8ddf3ec0d1f18e49fb8f86867132b3666e11593ed892"
+    },
+    {
+      "scenarioId": "auto-manual-exclusion",
+      "requirementIds": [
+        "REQ-007"
+      ],
+      "passed": true,
+      "scanCount": 21,
+      "assertionCount": 10,
+      "passedAssertions": 10,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "4661245a38830419dfc903e8dd68c7100d803ca5c7aa8604d0da6d057b6bbf1d",
+      "traceHash": "e26d7585d7a3fb327bf7d88556f7a68580e3eadb58e4123912cb3a28ec222e42"
+    },
+    {
+      "scenarioId": "emergency-stop-status",
+      "requirementIds": [
+        "REQ-008"
+      ],
+      "passed": true,
+      "scanCount": 12,
+      "assertionCount": 8,
+      "passedAssertions": 8,
+      "programHash": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "scenarioHash": "419af08fd12de64d856ccdb0f3aebce1b78034ca9660329742ec356d5e2078a4",
+      "traceHash": "fb07d378751e53a2d00ea723e1997053012ce3e1b4a17f921ff8259a5f481f26"
+    }
+  ],
+  "artifactHashAlgorithm": "SHA-256",
+  "manifestHashFile": "manifest.sha256",
+  "artifacts": [
+    {
+      "path": "analysis.json",
+      "bytes": 9093,
+      "sha256": "2a5fd0c698bbbf1baf17a3ec43f08f64b83735ed8293fce8e6f2d492dbdef002",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "expanded-project.json",
+      "bytes": 59185,
+      "sha256": "918442f178fe422e0007a4b0ea9ed584f3052bf2c868783b83dd621f27346569",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "ladder-ir.json",
+      "bytes": 601032,
+      "sha256": "b50c6aa9b95e651c78c24e534ab6f76a36ab5c00a3f6fde1d7e1bede8025b1bb",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "plan.json",
+      "bytes": 84317,
+      "sha256": "5c8e1bb870f40c078250ddb8d54ec24c9389e31a9ffb20b3880e807c97616c1a",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "preview.svg",
+      "bytes": 543605,
+      "sha256": "25f16776fe6d461071c0ddde9be7aa0d0c2c7008ce9f29b1f7b41e3c0b01bfef",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/auto-manual-exclusion.html",
+      "bytes": 9304,
+      "sha256": "f35037d503bfc697d2c6758870be75f3e19dabc5a9fe0193be4ae2049dde6519",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/auto-manual-exclusion.json",
+      "bytes": 6810,
+      "sha256": "ccf49036f26909150c7188f60085e678893c40db61f5e12b86997be5cb2518e9",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/auto-manual-exclusion.md",
+      "bytes": 4144,
+      "sha256": "e891cc8c29539119068c8aecc08d02e40eb20c7fb79eeec5c5e61fa2de491487",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/emergency-stop-status.html",
+      "bytes": 8995,
+      "sha256": "35bda1c13ea0422414cc5fa540ffecb959f6199af6276c9455986eb91dcd7cb2",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/emergency-stop-status.json",
+      "bytes": 6329,
+      "sha256": "7dd7f0f9f69f6edc1b505235e771f42eb897be9755d2bf556b22db5e5deb1e67",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/emergency-stop-status.md",
+      "bytes": 4037,
+      "sha256": "60e90bb515bbb8ed4c0569df1c183c8bc8bbe69ccce7f7767c922d0cb9dd5e1a",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/manual-reset.html",
+      "bytes": 9485,
+      "sha256": "83a1cf70fc037e5aed163840f8e66a3693723ed3c0762ba8d714ab4262ce8297",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/manual-reset.json",
+      "bytes": 7077,
+      "sha256": "cae8ac1104f9eab8e2844e0789b38573d4a797e51e58ec7966042d642ae8f854",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/manual-reset.md",
+      "bytes": 4233,
+      "sha256": "8b3dbb7008c3b49a30262df1cbad459412503ee1dffcbcfa5ce57f95c24895d3",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/no-restart-without-reset.html",
+      "bytes": 8657,
+      "sha256": "2864d7950d576a77cbb1cce189551375b241ed1c8e10c6a03fe373beaf3613f2",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/no-restart-without-reset.json",
+      "bytes": 5819,
+      "sha256": "cfcd5f2bdc176b86237ddd61dedc39d3e228d166a564f27446648cdc5f25297f",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/no-restart-without-reset.md",
+      "bytes": 3898,
+      "sha256": "f2aa9e21cb6b5d4ab9b0a861041253adcbf004464b7d6d45385419c63c06fc93",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/normal-start.html",
+      "bytes": 8778,
+      "sha256": "648523b194524be5039d38ded04af5fa3ac4727ec8710916305ce838eb7907b8",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/normal-start.json",
+      "bytes": 6026,
+      "sha256": "d38fd068282470c7796ab67cb424f7adc5cbdeb3993ac54c0120b62a5cec232c",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/normal-start.md",
+      "bytes": 3930,
+      "sha256": "138e6924676dbe2052a2ada34d2da5e70a69e1c5bbb78be32abb6ae271ff3a25",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/normal-stop.html",
+      "bytes": 8629,
+      "sha256": "bafc6819009aca33c76b00b9df09764ae8715abf50bcc4d51a918ba188d4b959",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/normal-stop.json",
+      "bytes": 5791,
+      "sha256": "cd867ff56ab88d3d1ac8ed6b72a0eccd1f055f4211417b935bcde9f398aedbb7",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/normal-stop.md",
+      "bytes": 3883,
+      "sha256": "c9ba2d1d8b34baab9d56362f3c3079d185e92c7274460070937c7952558b111a",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/overload.html",
+      "bytes": 8970,
+      "sha256": "66b490153bfc6758f4bbbf6919c19ab341699e8887ca07f599337b6111682021",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/overload.json",
+      "bytes": 6304,
+      "sha256": "176c098613e34963c6152d704a1e44250564cead36fee8f13b222540abe74485",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/overload.md",
+      "bytes": 4025,
+      "sha256": "b5c9009c99b031e282edf474af494ea54fc30a151a952e86a666c698b50e387d",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/startup-feedback-timeout.html",
+      "bytes": 9018,
+      "sha256": "93c6c0e418e6c407a948a47cfb12321d266a85ffb56958cd53cbab016a219a9c",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/startup-feedback-timeout.json",
+      "bytes": 6354,
+      "sha256": "c5f3439a42a4d8ef2927972d5b9aa30616286f558cefe95a56434a9b46fdac69",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "reports/startup-feedback-timeout.md",
+      "bytes": 4057,
+      "sha256": "d4dc0745500c7d940cac79019107f6d71e5d92d7d5b937cb0e0365523e5e51ef",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "requirements-to-tests.json",
+      "bytes": 13334,
+      "sha256": "edf070c8a7e6ee9a250dd4c1744102ae44d4bbf490b36fe4790b884fd01da02b",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/auto-manual-exclusion.json",
+      "bytes": 63151,
+      "sha256": "b01a2a9e88eeb6a3ac01c8fcaa10c852d946d69f2b679533c4320b25a67a1296",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/emergency-stop-status.json",
+      "bytes": 37873,
+      "sha256": "27988fcf864553a3d9083fcebac3c5451d589352e5772bc63945e0565c7f444f",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/manual-reset.json",
+      "bytes": 52356,
+      "sha256": "035149cb4cb510520c66253633e9e49ab8d80b61ac2b31f812e14d897c66c7c0",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/no-restart-without-reset.json",
+      "bytes": 145038,
+      "sha256": "73f53a490b410b39b0e999a0eb73d007ee9f2f953588269f8ab00ad144cdec3a",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/normal-start.json",
+      "bytes": 34844,
+      "sha256": "9a5a9f2d7d5b16db3f3f81dc7187ec40e7836304100310b10a8be526e18b2fcd",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/normal-stop.json",
+      "bytes": 48444,
+      "sha256": "795a7458e586989daadd7c5997f101ea1d2247b75eea2ab712dfa6e5521e99f8",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/overload.json",
+      "bytes": 62699,
+      "sha256": "46f03d3393d6b34f14c6638068fdf1643a9d5bd42d135d11974c4e54eb1d653b",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "results/startup-feedback-timeout.json",
+      "bytes": 562893,
+      "sha256": "6b674c7cfe1447d30c2f176c6d2f196a371332451b0710ca90dc84abceb9f06d",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/auto-manual-exclusion.json",
+      "bytes": 2959,
+      "sha256": "4661245a38830419dfc903e8dd68c7100d803ca5c7aa8604d0da6d057b6bbf1d",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/emergency-stop-status.json",
+      "bytes": 2189,
+      "sha256": "419af08fd12de64d856ccdb0f3aebce1b78034ca9660329742ec356d5e2078a4",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/manual-reset.json",
+      "bytes": 3301,
+      "sha256": "8250e4cd28769a00848c6d2561fbb7b7b80af8ccaec6dc47d6b8ca44932dabc8",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/no-restart-without-reset.json",
+      "bytes": 1990,
+      "sha256": "9b74ff185ac6b07352f93f307b5aeb083c7ddcaa1597118b66bf15da777195f4",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/normal-start.json",
+      "bytes": 1618,
+      "sha256": "2fa37ff7d3cf107488c02a6df5cd48a515aebdd9b104e2aa52af9643dac4810e",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/normal-stop.json",
+      "bytes": 1749,
+      "sha256": "a2d0b69ee1ac45129ba8baf1f8d17590056c7783d80144fd608e212363663a57",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/overload.json",
+      "bytes": 2192,
+      "sha256": "a446f051c1552cd785275ca9c3842a54c881d1d46afef8f0ca2eb6ccaaab5d9d",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scenarios/startup-feedback-timeout.json",
+      "bytes": 1878,
+      "sha256": "1b9ea86c375bd12c83d7a115be1390e8a799ac0b612d40df91a227dccbc36b7d",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "scope.json",
+      "bytes": 682,
+      "sha256": "d6086a4fe4c8be9e059a8435dbce65bfb246c307efde45ec6e14038451178ac6",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "source-project.json",
+      "bytes": 28093,
+      "sha256": "fe134afcb1e886486dc32e1e1b4f2f3b4ed2971943e07532c37ca02195d92f4c",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "source-request.txt",
+      "bytes": 445,
+      "sha256": "4b01be5c52724c5bc101dee544e2b474c5f3883f88616edfdce14b8c3f1c7890",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "static-analysis.json",
+      "bytes": 2779,
+      "sha256": "1dcbef8017430d2bd1bdb50e3daf1bee6e98718b5e533376d6970ad44c4b2898",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "structured-text.st",
+      "bytes": 16908,
+      "sha256": "e769cf3e4c857ab5431dfa05d29dbb629552c3162900232605c05cd1f0f1b1ff",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    },
+    {
+      "path": "timing.json",
+      "bytes": 433,
+      "sha256": "78796c692971430d98ceb7408c2d043eab551af0ff22c3cf51eb8f4c007dce31",
+      "isVendorNativeArtifact": false,
+      "vendorCompile": {
+        "status": "not_run"
+      },
+      "isPartialCompilation": true,
+      "timing": {
+        "cycleMs": 10,
+        "startFeedbackPresetMs": 2000,
+        "timeoutScenarioId": "startup-feedback-timeout",
+        "startCommandAtMs": 10,
+        "lastBoundaryBeforeTimeoutMs": 2000,
+        "firstFaultBoundaryMs": 2010,
+        "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+      }
+    }
+  ],
+  "limitations": [
+    "The selected state machine is executed through generated Ladder IR. Descriptive device, interlock and alarm objects remain in the lowerer\u0027s uncompiled scope manifest.",
+    "NotEvaluated static rules retain that status. Boolean scenario results do not certify safety or vendor runtime equivalence.",
+    "The measured complete conveyor payload exceeds current MCP inline input budgets; this library test is not a complete MCP orchestrator or a native vendor project."
+  ]
+}

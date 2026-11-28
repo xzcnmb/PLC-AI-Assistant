@@ -1,0 +1,34 @@
+# Antigravity 最终架构审查归档
+
+日期：2026-11-29。审查方：Antigravity CLI。基线：`D:\技术架构方案.md` 1.0。
+审查分支：`feat/engineering-offline-workflow-20261129`。协作任务：`task_620_a3b6`，审查线程：`t_621_b0db`。
+
+本页由主会话根据反重力回传报告归档。反重力仅做只读源码和文档审查，没有修改文件、执行构建测试或连接设备；实测结果由[本轮验收报告](engineering-increment-verification-2026-11-29.md)单独记录。
+
+## 审查结论
+
+> 代码与文档审查结论：可合并，0 个 P0/P1 代码或文档阻塞项。仅限本轮离线软件增量，绝不代表技术架构整体完成或任何厂商原生 LD 已验收。
+
+合并条件为完整隔离 bin/obj 的 Release 重建、Engineering/Server 全量回归、独立 publish 和真实 MCP initialize 全部通过；临时检索文件与官方 XSD 不得进入 Git。主会话已完成上述验收，临时检索收据移至本地验收目录，XSD 保持忽略。
+
+## 已复核的修复
+
+| 范围 | 复核结果 |
+|---|---|
+| 官方 XSD 来源与 CI | 官方 ZIP/XSD 双长度和 SHA-256、精确单 entry、HTTPS 发布者限制、无覆盖移动、幂等；初始化先于 CI build，Git 排除 XSD，第三方声明披露再分发权尚未确认。 |
+| Job 输入与归属 | JSON 深度64、畸形 JSON 转稳定错误码；入队和重放均校验 projectId/programArtifactId、引用完整性和重复字段。 |
+| 审计对象型 payload | 对象和字符串引用均在预算内提取工程身份；日志不保留正文。 |
+| 导出边界 | 已存 Ladder JSON 解码错误归为 E_ARTIFACT_CORRUPT；packageKind 分发前拒绝重复键；Router 保留 Store 的 Code/Path。 |
+| Diff 与审批 | 受审摘要排除 Applied/ValidationPassed；完整记录身份另算；使用实际持久项目字节哈希；审批前后纯读源，保留精确 Store 错误，复用外部人工验证及一次性消费。 |
+| 能力文档 | README、usage、状态、能力矩阵和安全说明保持 Experimental/Simulated/Unsupported 边界，没有将 XML/SVG/Mock/Level 1 当作原厂编译或原生工程。 |
+
+主会话另外纠正了重复键注释：JsonElement.TryGetProperty 选择最后一个同名属性；拒绝重复键的依据是输入歧义，不依赖不同读取器选择不同属性的假设。该改动仅涉及注释。
+
+## 技术文档仍未完成的范围
+
+- Phase 4：真实厂商后端接线，原生可编辑 LD，真实 IDE 正向和阴性编译，保存关闭及新进程重开、无损往返和证据归档。当前环境无 CODESYS，继续 Unsupported/not_verified。
+- Phase 2/3：RAG、完整气缸/扫码/视觉等模板库、生产模型质量证据，以及 Time/数值和更多指令语义。
+- Phase 5：尚不能评估的静态规则、数值计数器与 Level 2/3、真实厂商诊断驱动的编译修复闭环。
+- Phase 6：默认原生 build/export 和完整跨阶段单任务编排。现有完整输送机例子是一组真实 MCP 工具调用。
+
+这些缺口已在[实施状态](architecture-implementation-status.md)公开列出。本次合并交付已验证的软件增量，不将缺口标记为完成。

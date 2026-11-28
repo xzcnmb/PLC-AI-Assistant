@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "no-restart-without-reset",
+  "title": "REQ-005: no-restart-without-reset",
+  "cycleMs": 10,
+  "initialValues": {
+    "line_AutoMode": true
+  },
+  "steps": [
+    {
+      "atMs": 10,
+      "setInputs": {
+        "line_StartButton": true
+      }
+    },
+    {
+      "atMs": 20,
+      "setInputs": {
+        "line_StartButton": false,
+        "line_RunFeedback": true
+      }
+    },
+    {
+      "atMs": 100,
+      "setInputs": {
+        "line_OverloadTripped": true
+      }
+    },
+    {
+      "atMs": 110,
+      "setInputs": {
+        "line_OverloadTripped": false,
+        "line_RunFeedback": false
+      }
+    },
+    {
+      "atMs": 120,
+      "setInputs": {
+        "line_StartButton": true
+      }
+    },
+    {
+      "atMs": 130,
+      "setInputs": {
+        "line_StartButton": false
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "atMs": 100,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-005: post-scan acceptance"
+    },
+    {
+      "atMs": 120,
+      "variable": "control_State00",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-005: post-scan acceptance"
+    },
+    {
+      "atMs": 120,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-005: post-scan acceptance"
+    },
+    {
+      "atMs": 500,
+      "variable": "Line_FaultLatched",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-005: post-scan acceptance"
+    },
+    {
+      "atMs": 500,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-005: post-scan acceptance"
+    },
+    {
+      "atMs": 500,
+      "variable": "Line_OverloadFault",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-005: post-scan acceptance"
+    }
+  ]
+}

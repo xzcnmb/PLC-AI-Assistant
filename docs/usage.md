@@ -11,8 +11,11 @@
 在项目根目录构建解决方案：
 
 ```cmd
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Initialize-PlcopenTc6Schema.ps1
 dotnet build PlcMcp.slnx -c Release
 ```
+
+首次构建前初始化固定官方 PLCopen TC6 XSD；该文件不随 Git 分发。已有正确文件可离线校验，缺失时导出保持关闭，详见 [Schema 设置](plcopen-schema-setup.md)。
 
 运行全部测试（包含适配器契约、模拟状态机、安全策略与 MCP 协议测试）：
 
@@ -73,6 +76,48 @@ dotnet src\PlcMcp.Server\bin\Release\net8.0\PlcMcp.Server.dll --config profiles\
 - `maxSamples`：单次最多采样数量（最大 20 次）。
 
 服务返回每次采样的质量码、时间戳与变化摘要。`snapshotGuarantee` 恒为 `none`，不保证单次采样为 PLC 单个扫描周期的一致快照。
+
+## 工程 IR 校验与预览
+
+`plc_engineering_validate` 接受 `schema`（`project` 或 `ladder`）和最多 65,536 字符、JSON 深度最多 32 的内联 `payload`。未知字段会被拒绝；非法 JSON、结构或 IR 会在 `diagnostics` 中返回带 `code`、`message`、`path` 和 `severity` 的机器可读诊断。对 Ladder IR，可调用独立工具 `plc_engineering_render_ladder` 获取 preview-only SVG；预览失败也会返回诊断。默认只在响应中返回 SVG；如需将成功预览存入现有项目，可设置 `persistPreview: true` 并提供已持久化的 `projectId`，之后可通过 `plc_engineering_get_artifacts` 查看内容哈希工件。此功能只保存预览 SVG，不生成厂商工程；`vendorCompile.status` 始终为 `not_run`，不会启动厂商 IDE 或操作 PLC。
+
+```json
+{"tool":"plc_engineering_validate","arguments":{"schema":"project","payload":"{\"schemaVersion\":\"1.0\",\"projectId\":\"demo\",\"name\":\"Demo\"}"}}
+```
+
+```json
+{"tool":"plc_engineering_render_ladder","arguments":{"schema":"ladder","payload":"{\"schemaVersion\":\"1.0\",\"programId\":\"demo\",\"networks\":[]}","persistPreview":true,"projectId":"existing-project"}}
+```
+
+结构化工程工作流工具使用有界 `payload` 字符串（最大 131,072 字符，未知字段拒绝），另有 `get_artifacts` 支持项目 ID 查询：
+
+- `plc_engineering_create_project`：验证 Project Model 后，将不可覆盖的草稿 JSON 写入 Server 配置的数据根目录；相同 `projectId` 和内容可幂等提交，不同内容会返回 `E_PROJECT_CONFLICT`。
+- `plc_engineering_capabilities`：输入 `vendor`、`productLine`，可补充 `cpuModel`、IDE 名称/版本和 `runtimeVersion`；返回仓库证据支持的能力状态，不探测本机安装，也不把产品线名称推断成精确目标验证。
+- `plc_engineering_analyze_requirements` / `plc_engineering_get_questions`：默认输入 `{ "request": ..., "proposal": ... }` 使用显式结构化提案。也支持 `{ "analysisMode": "llm", "request": ... }`：必须先设置 `PLC_MCP_LLM_ENABLED=true`、`PLC_MCP_LLM_ENDPOINT`、`PLC_MCP_LLM_MODEL` 和 `PLC_MCP_LLM_API_KEY`，且每次请求显式指定 `analysisMode=llm`；默认不会调用外部模型。兼容 API 地址使用远程 HTTPS 或本机回环 HTTP，模型输出经 Schema 和领域校验后仍为需工程师复核的草稿，不推断物理地址。
+- `plc_engineering_generate_io`：输入 `IoPlanningRequest`，未确认地址保持 `null`。
+- `plc_engineering_generate_logic`：输入 `ControlProjectPlanRequest`，输出设备、状态机、联锁、报警、I/O 和追踪。
+- `plc_engineering_generate_ladder` / `plc_engineering_generate_st`：payload 中 `request`（Boolean 梯级及显式 `timers`）和 `lowering`（`machineId/programId/sourceRequirementIds/variablePrefix`）二选一。支持 Boolean 与字面量 TON（1..3600000ms），每扫描调用并在失能时复位。Lowering 返回扩展项目、状态变量与未编译对象清单。`persistArtifact: true` 要求源项目与不可变已存模型完全匹配；Lowering 会另存含来源哈希的确定性 `-lowered-...` 修订，再绑定 LD/ST 工件，不覆盖源项目。详见[输送机离线工作流](conveyor-offline-workflow.md)。
+- `plc_engineering_run_tests`：`level` 默认 1，payload 输入 `{ "program": ..., "scenario": ..., "variables": [...] }`。受限 Boolean 仿真支持 TON/TOF/TP（`variable` 为 Boolean Q、`presetMs` 为非负整数，时间按扫描边界推进）和 CTU（Boolean Q、唯一参数 `PV`、CU 上升沿、可选 R 且复位优先/饱和计数）；数值 CV、CTD/CTUD 和厂商 CPU 语义不支持。`level: 0` 改为 `{ "project": ..., "program": ..., "testedRequirementIds": [...] }`，执行 Schema/Domain/IR/静态分析并返回零扫描结果及逐条 Evaluated/NotEvaluated 状态，不需要 scenario。Level 1 的 `reportFormat` 可选 none/json/markdown/html；`persistReport: true` 要求非 none 格式与已持久化 projectId，`persistResult: true` 可保存原始 Level 0/1 结果。工件按内容哈希命名，重复保存幂等；预算越限明确失败。
+- `plc_engineering_start_job`：传 `workflowKind`（run_tests/generate_ladder/generate_st）、已保存的 `projectId`、对应 `payload`，返回异步 jobId。测试 Job 可透传 `level: 0|1`、报告/结果持久化选项；生成 Job 可透传 persistArtifact。`timeoutMs` 默认 120000，范围 1..600000，截止时间与源/结果 SHA-256 持久化。
+- `plc_engineering_get_job_status` / `plc_engineering_cancel_job`：按 jobId 查询进度/事件/有哈希校验的结果，或请求取消；查询不重复执行。超时返回 timed_out 终态，迟到响应不改写终态。对不配合取消的委托，保留并发名额和执行器租约直至其退出。
+- `plc_engineering_compare`：对内联 JSON 返回规范化比较和哈希证据。
+- `plc_engineering_get_artifacts`：传 `projectId` 返回已持久化项目 JSON、可选 Ladder/ST、报告、原始仿真结果、SVG 和离线审查 ZIP 的路径、大小和 SHA-256；传 `payload` 时只对内联 JSON 计算哈希。
+- `plc_engineering_export`：payload 为 `{ "packageKind": "offline_review_bundle", "projectId": "...", "artifactIds": [...] }` 时，将选定工件及必含项目源打包成受控目录中的 ZIP（持久化上限 16000000 字节），返回工件描述和 manifest 哈希。审签仍为 pending/not_verified，不自动证明需求覆盖或报告与当前源码匹配。旧 ZIP 不能作为新包输入。详见[离线审查包](engineering-offline-review-bundles.md)。
+- `plc_engineering_build` 与厂商原生导出：未配置经验证的原生后端时继续返回 `capabilityStatus: Unsupported`。
+
+`plc_engineering_capabilities` 返回静态仓库能力证据。`vendor` 和 `productLine` 必填，`cpuModel`、IDE 名称/版本及 `runtimeVersion` 可选；缺少精确目标字段时报告身份不完整。该工具不会探测本机 IDE，也不会把名称匹配当成目标兼容性验证。
+
+这些工具不会连接 PLC、启动厂商 IDE 或执行物理写入。Level 1 结果是布尔 IR 的模拟，不等于原厂 CPU 行为；SVG/ST/JSON 产物也不等于可编辑的厂商工程。
+
+同步 create_project/generate_ladder/generate_st/render_ladder/run_tests/export 记录操作前后审计及输入输出哈希，不将源码正文写入日志；前置审计失败会阻止执行。后置审计故障会返回错误，但不回滚已写入工件。
+
+完整程序可以使用已保存的工件：run_tests 的 payload 为 `{ "projectId": "修订ID", "programArtifactId": "LD工件ID", "scenario": ... }`，Level 0 可省略 scenario。该形式与内联 project/program/variables 互斥，服务从同一工程读取完整变量和程序并验证来源哈希，客户端输入上限保持不变。测试仍受扫描、执行工作量和 trace 预算限制。
+
+render_ladder 也接受同样引用（JSON 字符串或对象），增加 `networkOffset`、`networkLimit`（默认10、最多20）和可选 `viewportWidth`（默认4096、512..8192）。完整模型验证后按网络分页，page 中保留源程序哈希；文本缩短和几何省略分别披露。参照[完整输送机 MCP 工作流](conveyor-artifact-mcp-workflow.md)串联需求、规划、生成、八场景测试、七页 SVG 和审查 ZIP。
+
+export 的另一种显式 packageKind 为 `plcopen_ld_xml`，payload 包含 projectId、programArtifactId 和可选 pouName。初始化[官方 TC6 Schema](plcopen-schema-setup.md)后可导出受限 Boolean/TON LD XML，返回实际 XML/XSD SHA-256、schemaValidated 和持久化工件；vendorImport/vendorCompile 仍为 not_run。XML 可以加入 offline_review_bundle，详见[导出范围](plcopen-ld-export.md)。
+
+宿主注入的 BuildRepair 工作流可持久化[修复 diff 工件](engineering-repair-diff-artifacts.md)，并将每轮语义修复绑定至实际持久源、候选程序、diff、精确目标及轮次，由既有外部人工验证器签名验证并一次性消费。未配置时拒绝该路径，默认 MCP build 仍为 Unsupported。参照[审批哈希绑定](engineering-repair-approval-binding.md)。这不授权设备下载或 RUN/STOP。
 
 ## 7. 厂商软件诊断 (`plc_doctor`)
 

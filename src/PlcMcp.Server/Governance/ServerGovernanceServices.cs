@@ -22,6 +22,8 @@ public sealed class ServerGovernanceServices
     public IPlcopenXmlParser Plcopen { get; } = new PlcopenXmlParser();
     public IJobStateMachine Jobs { get; }
     public IAuditLog Audit { get; }
+    public EngineeringProjectArtifactStore EngineeringProjects { get; }
+    public EngineeringWorkflowJobStore EngineeringWorkflowJobs { get; }
     public string DataRoot { get; }
     public string? SmartProjectRoot { get; }
     public IEngineeringWorker? SmartWorker { get; }
@@ -124,6 +126,8 @@ public sealed class ServerGovernanceServices
         Workspace = new ProjectWorkspaceManager(Path.Combine(root, "workspaces"));
         Jobs = new FileJobStateMachine(Path.Combine(root, "jobs"));
         Audit = new FileAuditLog(Path.Combine(root, "audit.jsonl"));
+        EngineeringProjects = new EngineeringProjectArtifactStore(Path.Combine(root, "engineering-projects"));
+        EngineeringWorkflowJobs = new EngineeringWorkflowJobStore(Path.Combine(root, "engineering-jobs"));
         OmronDoctor = new OmronInstallationDoctor();
         KeyenceDoctor = new KeyenceInstallationDoctor();
         if (SmartProjectRoot is not null)

@@ -23,3 +23,6 @@ __pycache__/
 *.log
 .artifacts/
 /tests/PlcMcp.Tests/binRelease/
+
+# Downloaded locally from PLCopen; redistribution rights are not established.
+/src/PlcMcp.Engineering/Plcopen/Schemas/tc6_xml_v201.xsd

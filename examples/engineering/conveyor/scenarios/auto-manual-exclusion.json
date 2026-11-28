@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "auto-manual-exclusion",
+  "title": "REQ-007: auto-manual-exclusion",
+  "cycleMs": 10,
+  "initialValues": {
+    "line_AutoMode": true,
+    "line_ManualMode": true,
+    "line_StartButton": true,
+    "line_ManualJogCommand": true
+  },
+  "steps": [
+    {
+      "atMs": 20,
+      "setInputs": {
+        "line_ManualMode": false,
+        "line_ManualJogCommand": false
+      }
+    },
+    {
+      "atMs": 30,
+      "setInputs": {
+        "line_StartButton": false,
+        "line_RunFeedback": true
+      }
+    },
+    {
+      "atMs": 100,
+      "setInputs": {
+        "line_ManualMode": true
+      }
+    },
+    {
+      "atMs": 110,
+      "setInputs": {
+        "line_AutoMode": false,
+        "line_ManualJogCommand": false,
+        "line_RunFeedback": false
+      }
+    },
+    {
+      "atMs": 120,
+      "setInputs": {
+        "line_ManualJogCommand": true
+      }
+    },
+    {
+      "atMs": 130,
+      "setInputs": {
+        "line_RunFeedback": true
+      }
+    },
+    {
+      "atMs": 200,
+      "setInputs": {
+        "line_ManualJogCommand": false
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "atMs": 0,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 10,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 10,
+      "variable": "control_State01",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 20,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 30,
+      "variable": "control_State02",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 100,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 110,
+      "variable": "control_State01",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 120,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 130,
+      "variable": "control_State02",
+      "operator": "Equals",
+      "expected": true,
+      "comment": "REQ-007: post-scan acceptance"
+    },
+    {
+      "atMs": 200,
+      "variable": "Line_RunCommand",
+      "operator": "Equals",
+      "expected": false,
+      "comment": "REQ-007: post-scan acceptance"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "cycleMs": 10,
+  "startFeedbackPresetMs": 2000,
+  "timeoutScenarioId": "startup-feedback-timeout",
+  "startCommandAtMs": 10,
+  "lastBoundaryBeforeTimeoutMs": 2000,
+  "firstFaultBoundaryMs": 2010,
+  "semantics": "TON starts in the scan that issues RunCommand. Assertions inspect the post-scan image. At 2000ms the elapsed time is 1990ms; at 2010ms it is 2000ms. This is the bounded Level 1 clock, not vendor CPU timing."
+}
