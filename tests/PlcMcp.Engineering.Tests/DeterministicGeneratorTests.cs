@@ -54,7 +54,7 @@ END_VAR
 (* N001: Start Conveyor *)
 Run := Start AND (Guard OR NOT Stop);
 END_PROGRAM
-""" + "\n",
+""".ReplaceLineEndings("\n") + "\n",
             result.Source);
     }
 

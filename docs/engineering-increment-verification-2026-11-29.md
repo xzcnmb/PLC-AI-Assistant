@@ -18,6 +18,31 @@
 
 七项跳过为既有需要本机软件/显式真实环境的测试：Engineering 的 RealInjection、RealLoop_RunStopControlWords 及三项 ClosedLoop_RealSimulator；Server 的 KeyenceDeploy_LiveScript_Smoke_OnProjectCopy 和 RealChain_GenerateOpenCompileMonitor_OnLocalAutoShop。不将跳过计为通过。
 
+## GitHub CI 可移植性复核
+
+首次主干合并提交 `744c0f3c71cc22bd7273fb696c2b2793a937d2ad` 的 [GitHub CI](https://github.com/xzcnmb/PLC-AI-Assistant/actions/runs/46204214722) 构建通过、测试失败，共三条：ST 完整快照的预期文本受 checkout 的 CRLF 影响；两条 Doctor/Worker 单元测试依赖执行机真实安装 MicroWIN SMART。上表及文末指纹对应此前本地冻结快照，不作为该次 CI 通过证据。
+
+本次仅将 ST 预期文本显式规范为 LF，继续严格比较生成器的完整 LF 输出；Worker 使用已有 `IVendorDoctor` 的测试私有替身，不修改生产检测逻辑。成功路径额外核对独立只读副本及原文件/副本/解析结果三方 SHA-256；新增未安装时返回 Unsupported、不建工作目录且原字节不变的负例。真实 Doctor 测试仍核对十个厂商和免责声明，安装报告按执行机实况验证。
+
+修复后的444文件源码快照在 `%TEMP%\plcmcp-ci-20261129-ec977b49f20a4a15b04d5dcfa7d969bd` 独立构建；两份修复测试源显式使用 CRLF，覆盖 Windows checkout 条件。结果为：
+
+| 检查 | 本次结果 |
+|---|---|
+| 整仓 Release 非增量构建 | 0 错误，45 警告 |
+| PlcMcp.Engineering.Tests | 1039 通过，0 失败，5 跳过，共1044 |
+| PlcMcp.Tests | 1057 通过，0 失败，2 跳过，共1059 |
+| 合计 | **2096 通过，0 失败，7 跳过，共2103** |
+| CI 尾段独立 kv-uia Release/net48 构建 | VS MSBuild 17.4.0，0 错误，0 警告；临时 bin/obj |
+| Antigravity 复审 | `task_631_c8c9` / `t_632_adf4`，0 个 P0/P1/P2 新增缺陷 |
+
+新测试比首次本地快照增加一条未安装负例，未将任何既有测试改为跳过。生产源码未改变，发布包握手仍引用首次快照的独立实测；本次未重复发布包验收。[主干 GitHub CI](https://github.com/xzcnmb/PLC-AI-Assistant/actions/workflows/ci.yml?query=branch%3Amain) 以推送后对应提交的实际 run 为准，历史红 CI 和原始冻结证据保留。
+
+| 本次日志/清单 | SHA-256 |
+|---|---|
+| ci-release-build.log | 297a5f6bb200d0f21503e7ca37d4c54998b0aed8d29203180191107a35ae5b62 |
+| ci-release-tests.log | d595b71f0299c9ec4f852d0b856081856f65c14bf7f42f80c5f514e823c324a4 |
+| ci-source-snapshot-manifest.json | 3a80893deea0b59c19e82c7fd337467005cd3abbd75552767923a56fc0419472 |
+
 ## 可复现构建
 
 集中验收保留于本机 `%TEMP%\plcmcp-final-20261129-d45a068aae6442509e8675d0ad938463`，包括冻结源快照、日志、TRX 和本地发布目录；不会上传包含第三方 XSD 的二进制。默认 Server 输出被已有服务锁定，因此未覆盖默认输出或终止他人进程。

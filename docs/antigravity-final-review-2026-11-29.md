@@ -32,3 +32,9 @@
 - Phase 6：默认原生 build/export 和完整跨阶段单任务编排。现有完整输送机例子是一组真实 MCP 工具调用。
 
 这些缺口已在[实施状态](architecture-implementation-status.md)公开列出。本次合并交付已验证的软件增量，不将缺口标记为完成。
+
+## CI 可移植性修复复审
+
+日期：2026-11-29。协作任务：`task_631_c8c9`，审查线程：`t_632_adf4`。Antigravity 对本轮共享工作树的四文件修复及全仓能力边界作只读复审，结论为 **0 个 P0/P1/P2 新增缺陷，可在主会话回归完成后合并推送**。
+
+本轮审查未执行构建或测试，主会话负责修复后的实测及 GitHub CI 跟踪，结果见[验收报告](engineering-increment-verification-2026-11-29.md)。上述技术架构未完成项继续披露，本次 CI 修复不改变原生能力的 Unsupported/not_verified 状态。
