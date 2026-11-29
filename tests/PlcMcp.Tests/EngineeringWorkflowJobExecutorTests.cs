@@ -431,24 +431,35 @@ public sealed class EngineeringWorkflowJobExecutorTests
                 SingleReader = true,
                 SingleWriter = false
             });
-            await using var executor = new EngineeringWorkflowJobExecutor(store, Path.Combine(root, "responses"), async (_, cancellationToken) =>
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var executor = new EngineeringWorkflowJobExecutor(store, Path.Combine(root, "responses"), async (_, _) =>
             {
                 entered.Writer.TryWrite(true);
-                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                await release.Task;
                 return "{}";
             });
-
-            for (int index = 0; index < EngineeringWorkflowJobExecutor.MaxConcurrentJobs; index++)
-                executor.Start("capacity", "project-capacity");
-            for (int index = 0; index < EngineeringWorkflowJobExecutor.MaxConcurrentJobs; index++)
+            var jobs = new List<EngineeringWorkflowJob>();
+            try
             {
-                Assert.True(await entered.Reader.WaitToReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
-                Assert.True(entered.Reader.TryRead(out _));
-            }
+                for (int index = 0; index < EngineeringWorkflowJobExecutor.MaxConcurrentJobs; index++)
+                    jobs.Add(executor.Start("capacity", "project-capacity"));
+                for (int index = 0; index < EngineeringWorkflowJobExecutor.MaxConcurrentJobs; index++)
+                {
+                    Assert.True(await entered.Reader.WaitToReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+                    Assert.True(entered.Reader.TryRead(out _));
+                }
 
-            EngineeringWorkflowJobExecutionException exception = Assert.Throws<EngineeringWorkflowJobExecutionException>(
-                () => executor.Start("capacity", "project-capacity"));
-            Assert.Equal("E_JOB_EXECUTOR_CAPACITY", exception.Code);
+                EngineeringWorkflowJobExecutionException exception = Assert.Throws<EngineeringWorkflowJobExecutionException>(
+                    () => jobs.Add(executor.Start("capacity", "project-capacity")));
+                Assert.Equal("E_JOB_EXECUTOR_CAPACITY", exception.Code);
+            }
+            finally
+            {
+                release.TrySetResult();
+                // Succeeded is persisted only after the operation task has fully completed.
+                // Drain every delegate before DisposeAsync releases the executor's file lease.
+                await Task.WhenAll(jobs.Select(job => WaitForSnapshotAsync(executor, job.JobId)));
+            }
         }
         finally
         {

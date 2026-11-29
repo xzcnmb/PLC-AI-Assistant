@@ -845,6 +845,28 @@ public sealed class AutoShopInjectToolsTests : IDisposable
     }
 
     [Fact]
+    public async Task MockBridge_AcceptsNewClientWhilePreviousConnectionHasNotClosed()
+    {
+        var mock = StartMock(reply => BuildResult(reply,
+            "{\"execMode\":0,\"execModeCallResult\":0,\"gcmState\":0,\"gcmStateCallResult\":0,\"evidence\":\"fixture\"}"));
+        var options = new InjectBridgeClientOptions
+        {
+            PipeName = mock.PipeName,
+            Timeout = TimeSpan.FromSeconds(3)
+        };
+        await using var previous = new InjectBridgePipeClient(options);
+        await previous.ConnectAsync();
+
+        // A new service call must not wait for the previous client's EOF/teardown.
+        var status = await new InjectBridgeServices(options).ReadStatusAsync();
+
+        Assert.True(status.Succeeded, status.Message);
+        Assert.Equal(0, status.ExecMode);
+        Assert.Equal("fixture", status.Evidence);
+        Assert.Equal("read_status", Assert.Single(mock.ReceivedRequests).Method);
+    }
+
+    [Fact]
     public async Task MonitorRead_TargetIsHardcodedLoopback()
     {
         string dir = NewTempDir("monloop");
@@ -2270,12 +2292,15 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         public string? SetTargetIp { get; set; }
     }
 
-    /// <summary>Loopback named-pipe mock; accepts sequential connections, one client at a time.</summary>
+    /// <summary>Local named-pipe mock; the next listener is ready before serving each connection.</summary>
     private sealed class MockInjectBridgeServer : IDisposable
     {
-        private readonly NamedPipeServerStream _pipe;
         private readonly Func<ReceivedRequest, string?> _responder;
         private readonly CancellationTokenSource _cts = new();
+        private readonly object _sync = new();
+        private readonly HashSet<NamedPipeServerStream> _pipes = [];
+        private readonly List<Task> _connections = [];
+        private readonly Task _serveTask;
 
         public string PipeName { get; }
         public List<ReceivedRequest> ReceivedRequests { get; } = [];
@@ -2286,81 +2311,138 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         {
             PipeName = pipeName;
             _responder = responder;
-            _pipe = new NamedPipeServerStream(
-                pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-            _ = Task.Run(ServeLoopAsync);
+            // Start the async accept synchronously so fixture construction establishes readiness.
+            _serveTask = ServeLoopAsync(CreateListener());
         }
 
-        private async Task ServeLoopAsync()
+        private NamedPipeServerStream CreateListener()
+        {
+            var pipe = new NamedPipeServerStream(
+                PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            lock (_sync) _pipes.Add(pipe);
+            return pipe;
+        }
+
+        private async Task ServeLoopAsync(NamedPipeServerStream listener)
         {
             try
             {
                 while (!_cts.IsCancellationRequested)
                 {
-                    await _pipe.WaitForConnectionAsync(_cts.Token).ConfigureAwait(false);
-                    var buffer = new byte[4096];
-                    var pending = new StringBuilder();
-                    while (_pipe.IsConnected && !_cts.IsCancellationRequested)
-                    {
-                        int read = await _pipe.ReadAsync(buffer, _cts.Token).ConfigureAwait(false);
-                        if (read == 0)
-                        {
-                            break;
-                        }
-                        pending.Append(Encoding.UTF8.GetString(buffer, 0, read));
-                        int newline;
-                        while ((newline = pending.ToString().IndexOf('\n')) >= 0)
-                        {
-                            string line = pending.ToString(0, newline).Trim('\r');
-                            pending.Remove(0, newline + 1);
-                            if (line.Length == 0)
-                            {
-                                continue;
-                            }
-                            var request = new ReceivedRequest();
-                            try
-                            {
-                                using var doc = JsonDocument.Parse(line);
-                                request.Id = doc.RootElement.TryGetProperty("id", out JsonElement id) ? id.GetString() ?? "1" : "1";
-                                request.Method = doc.RootElement.GetProperty("method").GetString() ?? string.Empty;
-                                if (doc.RootElement.TryGetProperty("params", out JsonElement p) &&
-                                    p.ValueKind == JsonValueKind.Object &&
-                                    p.TryGetProperty("ip", out JsonElement ip) &&
-                                    ip.ValueKind == JsonValueKind.String)
-                                {
-                                    request.SetTargetIp = ip.GetString();
-                                    LastSetTargetIp = request.SetTargetIp;
-                                }
-                            }
-                            catch (JsonException)
-                            {
-                                // ignore malformed requests in the mock
-                            }
-                            ReceivedRequests.Add(request);
-                            LastMethod = request.Method;
-                            string? response = _responder(request);
-                            if (response == null)
-                            {
-                                continue;
-                            }
-                            byte[] payload = Encoding.UTF8.GetBytes(response + "\n");
-                            await _pipe.WriteAsync(payload, _cts.Token).ConfigureAwait(false);
-                            await _pipe.FlushAsync(_cts.Token).ConfigureAwait(false);
-                        }
-                    }
-                    _pipe.Disconnect();
+                    await listener.WaitForConnectionAsync(_cts.Token).ConfigureAwait(false);
+                    NamedPipeServerStream connected = listener;
+                    // Services create a fresh client per call. Do not make the next connect
+                    // depend on when a previous connection observes EOF on a busy runner.
+                    listener = CreateListener();
+                    Task connection = ServeConnectionAsync(connected);
+                    lock (_sync) _connections.Add(connection);
                 }
             }
-            catch
+            catch (Exception error) when (_cts.IsCancellationRequested &&
+                error is OperationCanceledException or ObjectDisposedException or IOException)
             {
-                // mock server teardown
+            }
+            finally
+            {
+                listener.Dispose();
+                lock (_sync) _pipes.Remove(listener);
+            }
+        }
+
+        private async Task ServeConnectionAsync(NamedPipeServerStream pipe)
+        {
+            try
+            {
+                var buffer = new byte[4096];
+                var pending = new StringBuilder();
+                while (pipe.IsConnected && !_cts.IsCancellationRequested)
+                {
+                    int read = await pipe.ReadAsync(buffer, _cts.Token).ConfigureAwait(false);
+                    if (read == 0)
+                    {
+                        break;
+                    }
+                    pending.Append(Encoding.UTF8.GetString(buffer, 0, read));
+                    int newline;
+                    while ((newline = pending.ToString().IndexOf('\n')) >= 0)
+                    {
+                        string line = pending.ToString(0, newline).Trim('\r');
+                        pending.Remove(0, newline + 1);
+                        if (line.Length == 0)
+                        {
+                            continue;
+                        }
+                        var request = new ReceivedRequest();
+                        try
+                        {
+                            using var doc = JsonDocument.Parse(line);
+                            request.Id = doc.RootElement.TryGetProperty("id", out JsonElement id) ? id.GetString() ?? "1" : "1";
+                            request.Method = doc.RootElement.GetProperty("method").GetString() ?? string.Empty;
+                            if (doc.RootElement.TryGetProperty("params", out JsonElement p) &&
+                                p.ValueKind == JsonValueKind.Object &&
+                                p.TryGetProperty("ip", out JsonElement ip) &&
+                                ip.ValueKind == JsonValueKind.String)
+                            {
+                                request.SetTargetIp = ip.GetString();
+                                LastSetTargetIp = request.SetTargetIp;
+                            }
+                        }
+                        catch (JsonException)
+                        {
+                            // ignore malformed requests in the mock
+                        }
+                        lock (_sync)
+                        {
+                            ReceivedRequests.Add(request);
+                            LastMethod = request.Method;
+                        }
+                        string? response = _responder(request);
+                        if (response == null)
+                        {
+                            continue;
+                        }
+                        byte[] payload = Encoding.UTF8.GetBytes(response + "\n");
+                        await pipe.WriteAsync(payload, _cts.Token).ConfigureAwait(false);
+                        await pipe.FlushAsync(_cts.Token).ConfigureAwait(false);
+                    }
+                }
+            }
+            catch (Exception error) when (error is IOException ||
+                _cts.IsCancellationRequested && error is OperationCanceledException or ObjectDisposedException)
+            {
+                // Client disconnects and fixture cancellation end only this connection.
+            }
+            finally
+            {
+                pipe.Dispose();
+                lock (_sync) _pipes.Remove(pipe);
             }
         }
 
         public void Dispose()
         {
-            try { _cts.Cancel(); } catch { }
-            try { _pipe.Dispose(); } catch { }
+            _cts.Cancel();
+            NamedPipeServerStream[] pipes;
+            lock (_sync) pipes = _pipes.ToArray();
+            foreach (NamedPipeServerStream pipe in pipes) pipe.Dispose();
+            try
+            {
+                _serveTask.GetAwaiter().GetResult();
+            }
+            finally
+            {
+                try
+                {
+                    Task[] connections;
+                    lock (_sync) connections = _connections.ToArray();
+                    Task.WhenAll(connections).GetAwaiter().GetResult();
+                }
+                finally
+                {
+                    _cts.Dispose();
+                }
+            }
         }
     }
 

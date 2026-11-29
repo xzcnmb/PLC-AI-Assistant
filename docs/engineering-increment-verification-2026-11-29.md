@@ -61,6 +61,21 @@
 | deadline-final-server-tests.log | 1474fb6a46af3e317e25a9b718d024931e6d33fbde35a54cfd5a1d32583b915e |
 | deadline-final-source-manifest.json | 6d000aa43013c485678d6acda1cc8929e3afb70f0f1a176d0040958b2b339435 |
 
+## 管道与 lease 测试夹具修复验收
+
+主干提交 `957338dedbf325349f4073a6c5d339abe8b443ff` 的 [CI 46208808327](https://github.com/xzcnmb/PLC-AI-Assistant/actions/runs/46208808327) 为失败状态：Engineering **1039通过、0失败、5跳过**；Server **1056通过、2失败、2跳过**。两条失败分别为 AutoShop `read_status` 管道测试夹具超时，以及 Executor 容量测试夹具在删除 lease 时发生竞争。此前本地绿色验收记录保留，不作为本次 CI 通过证据。
+
+本轮只修改测试夹具：多实例管道先建立下一 listener，再处理已接入连接；跟踪所有 handler，并在异常路径清理。容量测试按 release → 所有作业 Succeeded → Dispose → 删除目录的顺序收尾，避免持有 lease 时删除目录。未放大超时时间、增加跳过或修改生产代码。
+
+主会话在独立输出目录重建 Release Server 测试程序集，结果为0错误、4条既有警告；完整 Server 套件 **1059通过、0失败、2跳过，共1061**，耗时42.6632s。执行环境显式设置 `DOTNET_ROLL_FORWARD=LatestMajor`、`DOTNET_PROCESSOR_COUNT=2`，两份修改后的测试源在冻结快照中为 CRLF。Engineering 本轮未修改也未重跑，沿用前轮 **1039通过、0失败、5跳过** 的未变源码证据；组合计数为 **2098通过、0失败、7跳过，共2105**。
+
+| 本轮日志 | SHA-256 |
+|---|---|
+| lifecycle-server-build.log | c81a0bacd61b4874bd32f8ad3560ece5caf00501dc8381bc3ece002b2925e18e |
+| lifecycle-server-tests.log | 17c1107a5413cb687382e7dd95ad337f65a71c13e3369f0a05ba570f22363f64 |
+
+Antigravity 正式复审任务 `task_646_0945` / 线程 `t_647_0f9c` 已以 agreed 完成，确认管道异常路径的 `finally` 清理，以及容量测试中意外获准的第33个作业也纳入跟踪、`Task.WhenAll` 等待全部作业成功后再释放 Executor，且生产代码无差异；结论为 **0 个 P0/P1/P2 阻塞项，可在实测结果入文档后合并**。本节记录推送前的本地验收和复审；上述失败 CI 保留，推送后对应提交的 CI 以实际 run 为准。
+
 ## 可复现构建
 
 集中验收保留于本机 `%TEMP%\plcmcp-final-20261129-d45a068aae6442509e8675d0ad938463`，包括冻结源快照、日志、TRX 和本地发布目录；不会上传包含第三方 XSD 的二进制。默认 Server 输出被已有服务锁定，因此未覆盖默认输出或终止他人进程。

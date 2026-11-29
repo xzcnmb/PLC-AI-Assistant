@@ -44,3 +44,11 @@
 日期：2026-11-29。任务 `task_638_cbe6`，线程 `t_639_0c47`。第二次 CI 暴露的100ms启动竞争已通过受控进入后迁移终态修复。Antigravity 初审指出过期截止时间门禁分支缺少直接覆盖，主会话与子代理随后补充精确 `TimeoutException` 的确定性测试；最终复审确认该 P2 已关闭，当前增量 **0 个 P0/P1/P2 阻塞项**。
 
 新增测试仅平移受控持久化记录的时间事实，保持存储不变量，不宣称推进真实计时器；真实100ms计时器测试保留。生产源码及所有原生能力边界不变。Antigravity 本轮仍只读审查；主会话完成补测后的 Server 全量1058通过/0失败/2跳过，结合未变化的 Engineering 套件合计2097通过/0失败/7跳过，详见[本轮实测及日志指纹](engineering-increment-verification-2026-11-29.md)。
+
+## 最新管道与 lease 测试夹具修复：复审通过
+
+日期：2026-11-29。主干 `957338dedbf325349f4073a6c5d339abe8b443ff` 的 [CI 46208808327](https://github.com/xzcnmb/PLC-AI-Assistant/actions/runs/46208808327) 仍为失败状态，两项失败涉及 AutoShop `read_status` 管道夹具超时及 Executor 容量夹具删除 lease 的竞争。对应测试源码已修复，主会话完成隔离 Release Server 测试程序集重建（0错误、4条既有警告）和完整 Server 回归（1059通过、0失败、2跳过）；Engineering 本轮未重跑，沿用前轮未变源码证据，详见[实测记录](engineering-increment-verification-2026-11-29.md)。
+
+Antigravity 正式复审任务 `task_646_0945`、线程 `t_647_0f9c` 已以 agreed 完成。复审确认管道异常路径的 `finally` 清理，以及容量测试中意外获准的第33个作业也纳入跟踪、`Task.WhenAll` 等待全部作业成功后再释放 Executor，以及生产代码零差异，结论为 **0 个 P0/P1/P2 阻塞项，可在实测结果入文档后合并**。
+
+本轮复审结论仅覆盖此次测试夹具修改，记录于推送前；上述失败 CI 保留，推送后对应提交的 CI 以实际 run 为准。技术架构未完成项及 Unsupported/not_verified 能力边界保持不变。
