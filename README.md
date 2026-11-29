@@ -32,7 +32,7 @@ MCP 是 AI 客户端调用本地工具的标准接口。
 
 离线工程开发支持结构化需求、I/O 规划、受限状态机与 TON 生成、梯形图 SVG 和 Level 0/1 测试。[完整输送机 MCP 示例](docs/conveyor-artifact-mcp-workflow.md)通过工件 ID 验证完整程序、执行八场景测试、分页预览，并导出 PLCopen LD XML 和带 SHA-256 的[离线审查 ZIP](docs/engineering-offline-review-bundles.md)。修复工作流还提供[独立 diff 存证](docs/engineering-repair-diff-artifacts.md)与[外部人工审批哈希绑定](docs/engineering-repair-approval-binding.md)。
 
-这些能力仍为 Experimental/Simulated；PLCopen XML、SVG 和仿真通过不代表厂商原生可编辑 LD 或原厂编译验收。技术架构尚未全部完成，剩余项及证据见[实施状态](docs/architecture-implementation-status.md)。本轮[独立架构审查及 CI 修复复审](docs/antigravity-final-review-2026-11-29.md)通过；最新[本地 Release 回归](docs/engineering-increment-verification-2026-11-29.md)为2097通过、0失败、7跳过，独立 net48 工具构建也通过。CI 发现的换行、本机 IDE 依赖及任务超时测试时序已修复；主干 CI 状态见上方徽标。此前发布包真实 MCP 握手证据仍单独保留。
+这些能力仍为 Experimental/Simulated；PLCopen XML、SVG 和仿真通过不代表厂商原生可编辑 LD 或原厂编译验收。技术架构尚未全部完成，剩余项及证据见[实施状态](docs/architecture-implementation-status.md)。本轮[独立架构审查及 CI 修复复审](docs/antigravity-final-review-2026-11-29.md)通过；最新[本地 Release 验证](docs/engineering-increment-verification-2026-11-29.md)中，完整 Server 套件1059通过、0失败、2跳过，结合未变化的 Engineering 前轮结果，合计2098通过、0失败、7跳过；独立 net48 工具构建证据保留。CI 发现的换行、本机 IDE 依赖、任务超时测试时序及管道/lease 测试夹具问题已修复；主干 CI 实际状态见上方徽标。此前发布包真实 MCP 握手证据仍单独保留。
 
 ## 安装与启动
 
