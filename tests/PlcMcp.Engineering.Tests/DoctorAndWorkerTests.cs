@@ -43,6 +43,7 @@ public class DoctorAndWorkerTests : IDisposable
 
         Assert.NotNull(report);
         Assert.Equal(10, report.Items.Count);
+        Assert.Equal(report.Items.Count(item => item.Installed), report.InstalledCount);
 
         var kinds = report.Items.Select(i => i.Kind).ToHashSet();
         Assert.Contains(VendorSoftwareKind.MicroWinSmart, kinds);
@@ -62,11 +63,18 @@ public class DoctorAndWorkerTests : IDisposable
             Assert.Contains("does not imply valid vendor license", item.Disclaimer);
         }
 
-        // On this specific machine, MicroWIN SMART is physically installed
+        // Detection must describe the current host, including CI hosts without vendor IDEs.
         var smartReport = report.Items.First(i => i.Kind == VendorSoftwareKind.MicroWinSmart);
-        Assert.True(smartReport.Installed);
-        Assert.NotNull(smartReport.ExecutablePath);
-        Assert.True(File.Exists(smartReport.ExecutablePath));
+        if (smartReport.Installed)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(smartReport.ExecutablePath));
+            Assert.True(File.Exists(smartReport.ExecutablePath));
+        }
+        else
+        {
+            Assert.Null(smartReport.ExecutablePath);
+            Assert.Null(smartReport.Version);
+        }
     }
 
     [Fact]
@@ -94,8 +102,9 @@ public class DoctorAndWorkerTests : IDisposable
     [Fact]
     public async Task MicroWinSmartOfflineWorker_InspectProject_UsesWorkingCopyAndKeepsOriginalUntouched()
     {
-        var workspaceManager = new ProjectWorkspaceManager(_tempTestDir);
-        var doctor = new VendorDoctor();
+        var workspaceRoot = Path.Combine(_tempTestDir, "workspaces");
+        var workspaceManager = new ProjectWorkspaceManager(workspaceRoot);
+        var doctor = new MicroWinSmartDoctorFixture(installed: true);
         var worker = new MicroWinSmartOfflineWorker(workspaceManager, doctor);
 
         // Create a dummy .smart file
@@ -117,9 +126,64 @@ public class DoctorAndWorkerTests : IDisposable
         Assert.Equal(CapabilityStatus.Supported, result.Status);
         Assert.NotNull(result.ParsedProject);
         Assert.Equal("Siemens-S7-200-SMART-V2", result.ParsedProject.Format);
+        Assert.Equal(originalSha, result.ParsedProject.SourceSha256);
+
+        var workingCopy = Assert.Single(Directory.GetFiles(workspaceRoot, "*.smart", SearchOption.AllDirectories));
+        Assert.NotEqual(sampleFile, workingCopy);
+        Assert.Equal(originalSha, workspaceManager.ComputeSha256(workingCopy));
+        Assert.True(File.GetAttributes(workingCopy).HasFlag(FileAttributes.ReadOnly));
 
         // Verify original project file is untouched
         var postSha = workspaceManager.ComputeSha256(sampleFile);
         Assert.Equal(originalSha, postSha);
+    }
+
+    [Fact]
+    public async Task MicroWinSmartOfflineWorker_WithoutInstallation_ReportsUnsupportedWithoutCreatingWorkingCopy()
+    {
+        var workspaceRoot = Path.Combine(_tempTestDir, "workspaces");
+        var workspaceManager = new ProjectWorkspaceManager(workspaceRoot);
+        var worker = new MicroWinSmartOfflineWorker(
+            workspaceManager, new MicroWinSmartDoctorFixture(installed: false));
+        var sampleFile = Path.Combine(_tempTestDir, "unavailable.smart");
+        byte[] originalContent = [0x53, 0x4D, 0x41, 0x52, 0x54, 0x00, 0x01];
+        File.WriteAllBytes(sampleFile, originalContent);
+        var originalSha = workspaceManager.ComputeSha256(sampleFile);
+        var job = new EngineeringJobRequest(
+            JobId: "job-smart-unavailable",
+            JobType: EngineeringJobType.InspectProject,
+            Vendor: PlcVendor.Siemens,
+            ProjectPath: sampleFile);
+
+        var result = await worker.ExecuteAsync(job);
+
+        Assert.False(worker.IsAvailable);
+        Assert.False(result.Success);
+        Assert.Equal(CapabilityStatus.Unsupported, result.Status);
+        Assert.Null(result.ParsedProject);
+        Assert.Contains("installation not detected", result.Message);
+        Assert.False(Directory.Exists(workspaceRoot));
+        Assert.Equal(originalSha, workspaceManager.ComputeSha256(sampleFile));
+        Assert.Equal(originalContent, File.ReadAllBytes(sampleFile));
+    }
+
+    private sealed class MicroWinSmartDoctorFixture(bool installed) : IVendorDoctor
+    {
+        public SystemDoctorReport RunFullDiagnosis() =>
+            throw new NotSupportedException("This fixture only supplies the MicroWIN SMART availability probe.");
+
+        public VendorSoftwareReport CheckSoftware(VendorSoftwareKind kind)
+        {
+            if (kind != VendorSoftwareKind.MicroWinSmart)
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+
+            return new VendorSoftwareReport(
+                Kind: kind,
+                Name: "MicroWIN SMART test fixture",
+                Installed: installed,
+                ExecutablePath: null,
+                Version: null,
+                Details: "Test-only availability report; no vendor IDE or process is used.");
+        }
     }
 }
