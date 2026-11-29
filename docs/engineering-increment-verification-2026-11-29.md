@@ -43,6 +43,24 @@
 | ci-release-tests.log | d595b71f0299c9ec4f852d0b856081856f65c14bf7f42f80c5f514e823c324a4 |
 | ci-source-snapshot-manifest.json | 3a80893deea0b59c19e82c7fd337467005cd3abbd75552767923a56fc0419472 |
 
+## GitHub CI 作业终态测试时序复核
+
+主干 `c120715` 的 [CI 46207833393](https://github.com/xzcnmb/PLC-AI-Assistant/actions/runs/46207833393) 中，前述三条可移植性用例全部通过；新的唯一失败为 `ArtifactCommitScope_RejectsWritesAfterTimeoutOrCancellation(false)`。该用例的100ms期限可能在后台 Worker 进入前耗尽，导致测试等待的 `entered` 信号未发出；此失败不构成生产死锁证据。
+
+分支 `fix/engineering-job-timeout-test-20261129` 的修复让该用例使用正常默认期限，先等待 Worker 进入并确认 Running，再通过现有 `store.TimeoutJob` 或取消路径控制作业终态；随后释放 Worker，继续断言其迟到写入被拒绝。相邻的100ms真实计时器测试保留，未取消计时超时路径的覆盖。
+
+另补 `ArtifactCommitScope_RejectsExpiredDeadlineWhileJobIsStillRunning`：Worker 进入后，将持久化 Running 记录整组时间戳回移，保留 `DeadlineAt = CreatedAt + TimeoutMs` 等存储约束；重读确认过期后，实际工件保存必须抛出精确 `TimeoutException`，由 Executor 持久化 TimedOut，且无新增工件、响应或临时文件。该测试直接覆盖提交门禁的过期分支，不声称推进了真实 WaitAsync 计时器；原100ms计时器测试仍独立保留。
+
+新的444文件独立快照位于 `%TEMP%\plcmcp-ci-deadline-20261129-a8ef15a2bf5e45c3b43611da0213d71d`。整仓 Release 非增量构建0错误/45警告及全量回归2096通过/0失败/7跳过后，仅追加上述 Server 测试并重建该测试程序集（0错误/4条既有警告），完整 Server 套件1058通过/0失败/2跳过。Engineering 未变化，前述1039通过/0失败/5跳过仍适用；最新合计 **2097通过、0失败、7跳过，共2104**。三份修复测试源在验收快照中均为 CRLF。Antigravity 最终复审任务 `task_638_cbe6` / 线程 `t_639_0c47` 确认 P2 覆盖缺口已关闭，0 个 P0/P1/P2 阻塞项；以上历史计数和日志指纹不替代本轮证据。
+
+| 本轮日志/清单 | SHA-256 |
+|---|---|
+| deadline-release-build.log | b2079221f74bf5be572ac0c8fee9fee92c10bcc63a602dec18e8006588f07281 |
+| deadline-release-tests.log | db964233c7ead01f6267706b7a990617b772012c1fafcf7e26d0af1cb9a984ff |
+| deadline-final-server-build.log | 85d4f124122d8dc2d3d6b5fc6766a685e60854e1eb18aab43ee0ae8e2b6763f5 |
+| deadline-final-server-tests.log | 1474fb6a46af3e317e25a9b718d024931e6d33fbde35a54cfd5a1d32583b915e |
+| deadline-final-source-manifest.json | 6d000aa43013c485678d6acda1cc8929e3afb70f0f1a176d0040958b2b339435 |
+
 ## 可复现构建
 
 集中验收保留于本机 `%TEMP%\plcmcp-final-20261129-d45a068aae6442509e8675d0ad938463`，包括冻结源快照、日志、TRX 和本地发布目录；不会上传包含第三方 XSD 的二进制。默认 Server 输出被已有服务锁定，因此未覆盖默认输出或终止他人进程。
