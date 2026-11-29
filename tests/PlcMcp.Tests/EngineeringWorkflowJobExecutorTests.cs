@@ -38,9 +38,15 @@ public sealed class EngineeringWorkflowJobExecutorTests
                 }
                 return "{}";
             });
-            EngineeringWorkflowJob job = executor.Start("guarded", "guarded", "{}", timeoutMs: cancel ? 10000 : 100);
+            EngineeringWorkflowJob job = executor.Start("guarded", "guarded", "{}");
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            if (cancel) executor.Cancel(job.JobId);
+            Assert.Equal(EngineeringWorkflowJobState.Running, store.GetJob(job.JobId)!.State);
+            // Exercise terminal-state commit rejection only after the worker owns its scope.
+            // Deadline_PersistsTimedOutAndDiscardsLateDelegateResponse covers the real timer.
+            if (cancel)
+                executor.Cancel(job.JobId);
+            else
+                store.TimeoutJob(job.JobId);
             await WaitForSnapshotAsync(executor, job.JobId,
                 state => state == (cancel ? EngineeringWorkflowJobState.Cancelled : EngineeringWorkflowJobState.TimedOut));
 
@@ -49,6 +55,81 @@ public sealed class EngineeringWorkflowJobExecutorTests
             Assert.True(rejection is OperationCanceledException or TimeoutException, rejection?.ToString() ?? "A late artifact was accepted.");
             Assert.Single(projects.GetArtifacts("guarded"));
             Assert.Empty(Directory.EnumerateFiles(Path.Combine(root, "artifacts"), "*.tmp_*", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            release.TrySetResult();
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task ArtifactCommitScope_RejectsExpiredDeadlineWhileJobIsStillRunning()
+    {
+        string root = CreateTempRoot();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observed = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            string artifactRoot = Path.Combine(root, "artifacts");
+            string jobRoot = Path.Combine(root, "jobs");
+            string responseRoot = Path.Combine(root, "responses");
+            var projects = new EngineeringProjectArtifactStore(artifactRoot);
+            projects.SaveProject(new EngineeringProject { ProjectId = "expired", Name = "Expired" });
+            var store = new EngineeringWorkflowJobStore(jobRoot);
+            await using var executor = new EngineeringWorkflowJobExecutor(store, responseRoot, async (context, _) =>
+            {
+                using IDisposable scope = projects.BeginCommitScope(context.ArtifactCommitGate);
+                entered.TrySetResult();
+                await release.Task;
+                try
+                {
+                    projects.SaveSimulationResult("expired", "{\"late\":true}");
+                    observed.TrySetResult(null);
+                    return "{}";
+                }
+                catch (Exception error)
+                {
+                    observed.TrySetResult(error);
+                    throw;
+                }
+            });
+            EngineeringWorkflowJob job = executor.Start("expired", "expired", "{}");
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            EngineeringWorkflowJob running = Assert.IsType<EngineeringWorkflowJob>(store.GetJob(job.JobId));
+            Assert.Equal(EngineeringWorkflowJobState.Running, running.State);
+            TimeSpan elapsed = TimeSpan.FromHours(1);
+            // Shift persisted facts to exercise the commit gate's deadline check directly.
+            // The executor's real WaitAsync timer is not advanced by this fixture.
+            EngineeringWorkflowJob expired = running with
+            {
+                CreatedAt = running.CreatedAt - elapsed,
+                UpdatedAt = running.UpdatedAt - elapsed,
+                StartedAt = running.StartedAt - elapsed,
+                DeadlineAt = running.DeadlineAt - elapsed,
+                Events = running.Events.Select(item => item with { At = item.At - elapsed }).ToArray()
+            };
+            string path = Path.Combine(jobRoot, job.JobId + ".json");
+            string temporaryPath = path + ".tmp_" + Guid.NewGuid().ToString("N");
+            await File.WriteAllTextAsync(temporaryPath, EngineeringJson.Serialize(expired));
+            File.Move(temporaryPath, path, overwrite: true);
+
+            EngineeringWorkflowJob persisted = Assert.IsType<EngineeringWorkflowJob>(store.GetJob(job.JobId));
+            Assert.Equal(EngineeringWorkflowJobState.Running, persisted.State);
+            Assert.Equal(persisted.CreatedAt.AddMilliseconds(persisted.TimeoutMs!.Value), persisted.DeadlineAt);
+            Assert.True(persisted.DeadlineAt < DateTimeOffset.UtcNow);
+
+            release.TrySetResult();
+            Assert.IsType<TimeoutException>(await observed.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+            EngineeringWorkflowJobExecutionSnapshot timedOut = await WaitForSnapshotAsync(executor, job.JobId,
+                state => state == EngineeringWorkflowJobState.TimedOut);
+            Assert.Null(timedOut.ResponseJson);
+            Assert.Null(timedOut.Job.ResultHash);
+            Assert.Single(projects.GetArtifacts("expired"));
+            Assert.Empty(Directory.EnumerateFiles(root, "*.tmp_*", SearchOption.AllDirectories));
+            Assert.False(File.Exists(Path.Combine(responseRoot, job.JobId + ".response.json")));
         }
         finally
         {
