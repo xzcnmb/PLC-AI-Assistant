@@ -2,6 +2,7 @@ using System.Text;
 using PlcMcp.Adapters;
 using PlcMcp.Engineering.Workers.AutoShop;
 using PlcMcp.Engineering.Workers.Codesys;
+using PlcMcp.Engineering.Inovance;
 using PlcMcp.Server.Mcp;
 using PlcMcp.Server.Governance;
 
@@ -19,6 +20,7 @@ const string usage = "Usage: PlcMcp.Server [--config <readonly-targets.json>] [-
     "[--autoshop-bridge] [--autoshop-bridge-path <register-path>] [--autoshop-compile-rva <hex>] " +
     "[--autoshop-allow-physical-write] [--autoshop-allow-physical-download] " +
     "[--keyence-deploy [--keyence-kvs-exe <path>] [--keyence-kv-uia <path>] [--keyence-script <path>]] " +
+    "[--inovance-reuse-config <absolute-json-file>] " +
     "[--codesys-exe <path> --codesys-profile <name> --codesys-version <version> --codesys-script <path> --codesys-script-sha256 <sha256> --codesys-project-root <absolute-directory>] " +
     "[--gxworks3-probe <path> --gxworks3-probe-sha256 <sha256> --gxworks3-exe <path> --gxworks3-version <version>]";
 
@@ -28,6 +30,7 @@ bool keyenceDeploy = false;
 string? keyenceKvsExe = null;
 string? keyenceKvUia = null;
 string? keyenceDeployScript = null;
+string? inovanceReuseConfigPath = null;
 bool autoShopBridge = false;
 string? autoShopBridgePath = null;
 string? autoShopCompileRva = null;
@@ -51,6 +54,9 @@ for (var i = 0; i < args.Length; i++)
     {
         case "--config":
             if (configPath is not null || (configPath = ReadValue()) is null) { Console.Error.WriteLine(usage); return 2; }
+            break;
+        case "--inovance-reuse-config":
+            if (inovanceReuseConfigPath is not null || (inovanceReuseConfigPath = ReadValue()) is null) { Console.Error.WriteLine(usage); return 2; }
             break;
         case "--smart-project-root":
             if (smartProjectRoot is not null || (smartProjectRoot = ReadValue()) is null) { Console.Error.WriteLine(usage); return 2; }
@@ -209,6 +215,8 @@ ServerGovernanceServices governance;
 try
 {
     host = configPath is null ? DefaultPlcComposition.Create() : ConfiguredPlcComposition.Load(configPath);
+    var inovanceReuseConfig = inovanceReuseConfigPath is null
+        ? null : InovanceReuseConfigurationFile.Load(inovanceReuseConfigPath);
     governance = new ServerGovernanceServices(
         Path.Combine(AppContext.BaseDirectory, "data"),
         smartProjectRoot,
@@ -218,7 +226,8 @@ try
         autoShopInjectOptions: autoShopInjectOptions,
         allowPhysicalWrite: autoShopAllowPhysicalWrite,
         allowPhysicalDownload: autoShopAllowPhysicalDownload,
-        keyenceDeployOptions: keyenceDeployOptions);
+        keyenceDeployOptions: keyenceDeployOptions,
+        inovanceReuseConfiguration: inovanceReuseConfig);
 }
 catch (Exception ex)
 {
@@ -247,6 +256,15 @@ finally
         Console.Error.WriteLine($"Engineering workflow shutdown cleanup failed: {ex.Message}");
     }
 
+    try
+    {
+        if (governance.InovanceReuse is not null)
+            await governance.InovanceReuse.DisposeAsync();
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Inovance reuse shutdown cleanup failed: {ex.Message}");
+    }
     // Clean up any owned AutoShop experiment instance (identity re-verified; journal recovery).
     if (governance.AutoShopInject is not null)
     {

@@ -1,5 +1,5 @@
-using System.IO.Pipes;
 using System.Security.Cryptography;
+using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -27,7 +27,7 @@ namespace PlcMcp.Tests;
 /// or a physical PLC. The single real end-to-end chain is env-gated
 /// (<see cref="InjectLocalFactAttribute"/>) and skipped unless PLCMCP_LOCAL_SIMULATOR=1.
 /// </summary>
-public sealed class AutoShopInjectToolsTests : IDisposable
+public sealed partial class AutoShopInjectToolsTests : IDisposable
 {
     private const string FakeAutoShopExe = @"C:\fake\AutoShop\AutoShop.exe";
     private const string FakeInjector = @"C:\fake\AutoShopInjectBridgeInjector.exe";
@@ -424,7 +424,11 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         var harness = new FakeInjectHarness();
         AutoShopInjectTools tools = NewTools(harness: harness, probe: pid => SuccessSnapshot(dir));
 
-        await tools.OpenProjectAsync(dir);
+        var first = await tools.OpenProjectAsync(dir);
+        Assert.True(first.Success, first.Message);
+        string hcpPath = Directory.EnumerateFiles(dir, "*.hcp").Single();
+        using var hcpLock = new FileStream(hcpPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        harness.OnKill = _ => hcpLock.Dispose();
         var second = await tools.OpenProjectAsync(dir);
 
         Assert.True(second.Success, second.Message);
@@ -748,8 +752,9 @@ public sealed class AutoShopInjectToolsTests : IDisposable
 
         var report = await tools.MonitorReadAsync("D100,M0");
 
-        Assert.True(report.Success, report.Message);
-        Assert.Equal("Experimental", report.Status);
+        Assert.False(report.Success); // rc=0 and printable values are not delivery proof
+        Assert.True(report.CallReceiptSucceeded);
+        Assert.Equal("Unsupported", report.Status);
         Assert.Equal(4242, report.HostPid);
         Assert.Equal("127.0.0.1:12939", report.TargetEndpoint);
         Assert.True(report.TargetStored);
@@ -814,7 +819,9 @@ public sealed class AutoShopInjectToolsTests : IDisposable
 
         var report = await tools.MonitorReadAsync("D100,M0");
 
-        Assert.True(report.Success, report.Message);
+        Assert.False(report.Success);
+        Assert.True(report.CallReceiptSucceeded);
+        Assert.Equal(0, report.Delivered);
         Assert.Contains("delivered=0", report.ElementReceipt, StringComparison.Ordinal);
         Assert.Contains("NOT OBSERVED", report.ElementReceipt, StringComparison.Ordinal);
     }
@@ -831,7 +838,7 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         {
             "set_target" => BuildResult(reply, "{\"stored\":true,\"ip\":\"127.0.0.1\",\"port\":12939,\"loopbackOnly\":true}"),
             "read_status" => BuildResult(reply, "{\"execMode\":0,\"execModeCallResult\":0,\"gcmState\":0,\"gcmStateCallResult\":0,\"evidence\":\"x\"}"),
-            "read_elements" => BuildResult(reply, "{\"count\":2,\"values\":\"D200=0;M1=0\",\"note\":\"in-process vendor read\"}"),
+            "read_elements" => BuildResult(reply, "{\"count\":2,\"delivered\":2,\"values\":\"D200=0;M1=0\",\"note\":\"in-process vendor read\"}"),
             _ => BuildError(reply, -32601, "method not found")
         });
         AutoShopInjectTools tools = NewTools(harness: harness, pipeName: mock.PipeName, probe: pid => SuccessSnapshot(dir));
@@ -884,7 +891,8 @@ public sealed class AutoShopInjectToolsTests : IDisposable
 
         var report = await tools.MonitorReadAsync("D100");
 
-        Assert.True(report.Success, report.Message);
+        Assert.False(report.Success);
+        Assert.True(report.CallReceiptSucceeded);
         // The tool has no target parameter: the set_target ip is always 127.0.0.1 (loopback by construction).
         Assert.Equal("127.0.0.1", mock.LastSetTargetIp);
     }
@@ -1939,101 +1947,85 @@ public sealed class AutoShopInjectToolsTests : IDisposable
     [Trait("LocalSimulator", "1")]
     public async Task RealChain_GenerateOpenCompileMonitor_OnLocalAutoShop()
     {
-        // Requires: a local AutoShop installation, the native artifacts
-        // (tools\AutoShopInjectBridge\build.cmd), the H5U simulator daemon and
-        // PLCMCP_LOCAL_SIMULATOR=1. Zero physical PLC action: the instance is
-        // self-started and cleaned up, the monitor targets 127.0.0.1 only.
         var discovery = new InjectLauncher().Discover();
-        if (!discovery.Ready)
-        {
-            return; // native artifacts not built on this machine: nothing to prove here
-        }
-
-        string stateDir = Path.Combine(Path.GetTempPath(), "plcmcp-e4-smoke-" + Guid.NewGuid().ToString("N"));
+        Assert.True(discovery.Ready, "Opt-in native integration prerequisites are missing: " + JsonSerializer.Serialize(discovery));
+        string? template = Directory.EnumerateFiles(
+                @"D:\Inovance Control\AutoShop\Template_Project", "*.hcpp", SearchOption.AllDirectories)
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(p => Path.GetFileNameWithoutExtension(p).Equals("Template A1", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(template); // no empty MAIN.LD fallback pretending to be a program
+        string sourceHash = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(template)));
+        string root = Environment.GetEnvironmentVariable("PI_SCRATCH_DIR") ?? Path.GetTempPath();
+        string stateDir = Path.Combine(root, "autoshop-real-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stateDir);
+        var evidence = new Dictionary<string, object?> { ["template"] = template, ["sourceSha256"] = sourceHash };
         var tools = new AutoShopInjectTools(stateDir);
+        var simulator = new AutoShopSimulatorServices(Path.Combine(stateDir, "simulator"));
+        bool simStartedHere = false;
         try
         {
-            // Use a vendor template copy as the source when one exists (E3 smoke
-            // evidence is template-based; from-scratch placeholder content may
-            // hit the compile 模块 gate honestly).
-            string? template = Directory.GetFiles(
-                    @"D:\Inovance Control\AutoShop\Template_Project", "*.hcpp", SearchOption.AllDirectories)
-                .FirstOrDefault();
             string projectDir = Path.Combine(stateDir, "proj");
-            var generate = template is null
-                ? await tools.GenerateProjectAsync(projectDir, "H3U", null, null, null, null, null)
-                : await tools.GenerateProjectAsync(projectDir, null, null, null, null, template, null);
+            var generate = await tools.GenerateProjectAsync(projectDir, null, null, null, null, template, null);
+            evidence["generate"] = generate;
             Assert.True(generate.Success, generate.RoundTripError ?? generate.Message);
-
             var open = await tools.OpenProjectAsync(projectDir);
+            evidence["open"] = open;
             Assert.True(open.Success, open.Message);
 
             var compile = await tools.CompileAsync();
-            // The F1-verified chain is invoked in-process: the honest verdict is
-            // artifact-based. A project-gate or vendor-side refusal surfaces as
-            // a verbatim message, never a fake success.
-            Assert.True(compile.BridgeAnswered, compile.BridgeMessage);
-            Assert.True(compile.Status == "Experimental",
-                $"compile status {compile.Status}: {compile.Message} | bridge: {compile.BridgeMessage}");
-            if (compile.Success)
+            evidence["compile"] = compile;
+            Assert.True(compile.Success, compile.Message + " | " + compile.BridgeMessage);
+            Assert.False(compile.PollTimedOut);
+            Assert.Contains(compile.Artifacts, a => a.IsNew && a.DecryptedOk &&
+                a.Name.EndsWith(".compile", StringComparison.OrdinalIgnoreCase) && a.Sha256?.Length == 64);
+
+            var reopen = await tools.OpenProjectAsync(projectDir);
+            evidence["reopen"] = reopen;
+            Assert.True(reopen.Success, reopen.Message);
+            var simStatus = await simulator.GetStatusAsync();
+            if (!simStatus.Running)
             {
-                Assert.Contains(compile.Artifacts, a => a.IsNew && a.Name.EndsWith(".compile", StringComparison.OrdinalIgnoreCase));
+                var started = await simulator.StartAsync();
+                evidence["simulatorStart"] = started;
+                simStartedHere = started.Started;
+            }
+            simStatus = await simulator.GetStatusAsync();
+            evidence["simulatorStatus"] = simStatus;
+            Assert.True(simStatus.ModbusPortListening, "Opt-in test requires the local simulator Modbus endpoint.");
+            Assert.Equal(0x1234, ModbusWriteWord(502, 100, 0x1234));
+            var monitor = await tools.MonitorReadAsync("D100,M0", "modbus");
+            evidence["modbusMonitor"] = monitor;
+            Assert.True(monitor.Success, monitor.Message);
+            Assert.Equal("modbus", monitor.Source);
+            Assert.NotNull(monitor.Values);
+            Assert.All(monitor.Values, v => Assert.Equal(QualityCode.Good, v.Quality));
+            Assert.Equal((ushort)0x1234, Assert.IsType<ushort>(Assert.Single(monitor.Values, v => v.Name == "D100").Value));
+
+            var vendor = await tools.MonitorReadAsync("D100,M0");
+            evidence["vendorMonitor"] = vendor;
+            Assert.True(vendor.CallReceiptSucceeded, vendor.Message);
+            if (vendor.Success)
+            {
+                Assert.Equal(2, vendor.Delivered);
+                Assert.Contains("D100=4660", vendor.ElementReceipt, StringComparison.Ordinal);
             }
             else
             {
-                Assert.True(compile.PollTimedOut || compile.BridgeMessage.Length > 0,
-                    "a failed compile must record its failure point");
-            }
-
-            // Monitor loopback: start the local simulator daemon when none runs
-            // (owned start), write the Modbus baseline on 127.0.0.1:502 (loopback
-            // only, red-line compliant) and read the same addresses through the
-            // in-process bridge read.
-            var simulator = new AutoShopSimulatorServices(Path.Combine(stateDir, "simulator"));
-            var simStatus = await simulator.GetStatusAsync();
-            bool simStartedHere = false;
-            if (!simStatus.Running && simStatus.DaemonFilePresent)
-            {
-                var started = await simulator.StartAsync();
-                simStartedHere = started.Started;
-                simStatus = await simulator.GetStatusAsync();
-            }
-            try
-            {
-                if (simStatus.ModbusPortListening)
-                {
-                    ushort d100 = ModbusWriteWord(502, 100, 0x1234);
-                    Assert.Equal(0x1234, d100);
-                    var monitor = await tools.MonitorReadAsync("D100,M0");
-                    Assert.True(monitor.Success, monitor.Message);
-                    Assert.True(monitor.ElementReceiptSucceeded, monitor.ElementReceipt);
-                    // The in-process read must carry values (the tag+0x20 slot); a
-                    // value=0 with a successful read is the honest closed-loop form
-                    // when the register is 0 — here the baseline wrote 0x1234.
-                    Assert.Contains("values=", monitor.ElementReceipt, StringComparison.Ordinal);
-                }
-            }
-            finally
-            {
-                if (simStartedHere)
-                {
-                    await simulator.StopAsync(null);
-                }
+                // Known unsupported vendor data path must stay an explicit failure,
+                // never turn the protocol read above into a vendor-DLL success claim.
+                Assert.Equal("Unsupported", vendor.Status);
+                Assert.Contains("Read success is not claimed", vendor.Message, StringComparison.Ordinal);
             }
         }
         finally
         {
-            await tools.StopOwnedAsync();
-            try
-            {
-                foreach (string file in Directory.EnumerateFiles(stateDir, "*", SearchOption.AllDirectories))
-                {
-                    File.SetAttributes(file, FileAttributes.Normal);
-                }
-                Directory.Delete(stateDir, recursive: true);
-            }
-            catch { }
+            evidence["ownedCleanup"] = await tools.StopOwnedAsync();
+            if (simStartedHere) evidence["simulatorCleanup"] = await simulator.StopAsync(null);
+            string after = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(template)));
+            evidence["sourceSha256After"] = after;
+            await File.WriteAllTextAsync(Path.Combine(stateDir, "test-evidence.json"),
+                JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
+            Assert.Equal(sourceHash, after);
         }
     }
 
@@ -2137,6 +2129,7 @@ public sealed class AutoShopInjectToolsTests : IDisposable
             OpenTimeout = openTimeout ?? TimeSpan.FromSeconds(3),
             OpenPollInterval = openPoll ?? TimeSpan.FromMilliseconds(50),
             CompilePollTimeout = compilePoll ?? TimeSpan.FromSeconds(1),
+            CompileGraceTimeout = TimeSpan.FromMilliseconds(60),
             BridgeUnsupportedPollTimeout = unsupportedPoll ?? TimeSpan.FromMilliseconds(600),
             CompilePollInterval = pollInterval ?? TimeSpan.FromMilliseconds(50),
             WindowProbe = probe,
@@ -2240,6 +2233,7 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         public List<int> KilledPids { get; } = [];
         public int NextPid { get; set; } = 4242;
         public bool HandshakeAnswered { get; set; } = true;
+        public Action<int>? OnKill { get; set; }
         public int InjectorExitCode { get; set; }
         public string InjectorStdout { get; set; } = string.Empty;
 
@@ -2264,6 +2258,7 @@ public sealed class AutoShopInjectToolsTests : IDisposable
         public bool Killer(int pid)
         {
             KilledPids.Add(pid);
+            OnKill?.Invoke(pid);
             return true;
         }
     }

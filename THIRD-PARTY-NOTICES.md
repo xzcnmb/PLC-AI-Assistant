@@ -60,3 +60,76 @@ Before publishing a binary or source release:
 2. Include the exact license files for direct and transitive dependencies.
 3. Keep this notice and upstream copyright text in source/binary distribution packages.
 4. Re-run the protocol and MCP tests in an isolated network; no test should target a production IP.
+
+## InoVance offline engineering reuse (INV-REUSE-20261130)
+
+This section records the two community projects whose offline engineering behaviour is reused by
+`tools/InovanceAutoShop/**` and `tools/InoProShopReuse/**`. Both are MIT; their licence texts are
+retained verbatim inside this repository. Nothing here is a dependency of the released binaries and
+no upstream binary, MCP server or vendor DLL is redistributed.
+
+### 1. `JonathanChan-geek/autoshop-mcp` — imported source (AutoShop/H3U)
+
+- Repository: <https://github.com/JonathanChan-geek/autoshop-mcp>
+- Pinned revision: `3b511a9be8b7b814223d96f1a84feb73181977a4` (project version 0.4.0)
+- Licence: MIT — `Copyright (c) 2026 JonathanChan-geek`
+- Local licence text: `tools/InovanceAutoShop/LICENSE`
+- Local provenance + per-file manifest: `tools/InovanceAutoShop/UPSTREAM.md`
+- Imported files: 21 files under `tools/InovanceAutoShop/upstream/**` (`pyproject.toml` and
+  `src/autoshop_mcp/**`, including `native/profile.json`, `native/host.cpp`, `native/build.cmd`).
+  Verified byte-for-byte against the manifest: 21/21 files match on size and SHA-256.
+- Modifications: **none** to the imported files. `tools/InovanceAutoShop/autoshop_worker.py` is
+  original code added by this project; it imports the pinned package by absolute path and exposes a
+  reduced operation whitelist only (`serve`, native probe and arbitrary code are not reachable).
+- Not imported: upstream `tests/`, `docs/`, `examples/`, `.github/`, project metadata, and any
+  compiled `.exe`/`.dll`.
+- Vendor software: the AutoShop native backend calls the customer's own installed AutoShop x86 DLLs.
+  Those DLLs are **not** covered by the upstream MIT licence, are not redistributed here, and remain
+  subject to the vendor's terms. The fingerprint gate compares the pinned profile
+  (`h3u-4.10.2.4-local-1`, `tools/InovanceAutoShop/upstream/src/autoshop_mcp/native/profile.json`,
+  SHA-256 `156ccb3094b2fa59f148a8af54b2eaa5a9dab3e32e6893c9c29b10a19318d7f0`) against the local
+  installation and fails closed when it does not match.
+
+### 2. `x2124824695-stack/inoproshop-mcp` — behavioural reuse (InoProShop)
+
+- Repository: <https://github.com/x2124824695-stack/inoproshop-mcp>
+  (public title "InoProShop MCP Improved 1.1"; `package.json` version `1.1.2`)
+- Pinned revision: `78a8f0caaabd63c4a73e3820f7c9006bffb61b8b`
+- Licence: MIT — `Copyright (c) 2025` (the upstream licence text carries the year only)
+- Local licence text: `tools/InoProShopReuse/LICENSE`
+- Local notice (verbatim upstream `NOTICE.md` plus the reused-behaviour table):
+  `tools/InoProShopReuse/NOTICE.md`
+- Upstream derivation chain that must be preserved: the upstream work states it derives from a
+  source package supplied as `inoproshop-mcp` (package metadata `codesys-mcp-persistent` 0.6.3,
+  author `luke-harriman`, repository `luke-harriman/Codesys-MCP`) and reviewed behaviour from
+  `LIMIT-LMT/InoProShop_LIMIT_MCP`. That notice is retained verbatim; the MIT condition requires it
+  to stay in any redistribution.
+- Modifications: `tools/InoProShopReuse/offline_driver.py` is a **reimplementation**, not a copy.
+  No upstream file is reproduced verbatim; no upstream test, fixture, bundle or build output is
+  included. The reused behaviours (object-path traversal, hash-gated POU write with readback and
+  rollback, compile diagnostics collection, archive export probing, atomic result publication,
+  "timeout is not cancellation, never replay") are itemised in `tools/InoProShopReuse/NOTICE.md`.
+  Current driver SHA-256: `fcfbd821f74000a260f1ae18f1634b949da75a5be6d30b4c40a94aff59f581b0`
+  (the configured `inoProShopDriverSha256` must equal the deployed file).
+- Deliberately excluded upstream capabilities: all online/device tools, session attach/persistent
+  watcher, arbitrary script submission, and any vendor software.
+
+### 3. `LIMIT-LMT/InoProShop_LIMIT_MCP` — reviewed, not copied
+
+- Repository: <https://github.com/LIMIT-LMT/InoProShop_LIMIT_MCP>
+- Reviewed revision: `292bd557dbd39d89acbc6913a49967dcecf348ce`
+- Licence: **no open-source licence** is published (the README "License" section names only
+  `LIMINGTONG`). The repository exposes only a README and a `bundle.min.js`; no separate licence file
+  or unobfuscated source was found.
+- Therefore: **no file, code fragment or bundle from this repository is copied into this project.**
+  Its behaviour is referenced only second-hand, as disclosed by the upstream notice above. This
+  project makes no claim of endorsement, validation or compatibility with that repository.
+
+### 4. Status of this reuse
+
+Neither reuse has been validated against a real InoProShop/CODESYS ScriptEngine or a matching
+AutoShop installation on this machine. On the development host the four pinned AutoShop DLL
+fingerprints (`Global.dll`, `Converter.dll`, `Parser.dll`, `device/H3U.dll`) do **not** match the
+installed AutoShop 4.12.0.2, and no InoProShop installation was confirmed, so every native operation
+is expected to report `unsupported`. Upstream validation claims are not treated as reproduced here.
+Names and trademarks (Inovance, AutoShop, InoProShop, CODESYS) belong to their respective owners.

@@ -44,7 +44,7 @@ if errorlevel 1 (
 echo [build] toolchain: x86 v143
 
 REM --- bridge DLL (T2) --------------------------------------------------------
-cl /nologo /W3 /EHsc /LD /MT ^
+cl /nologo /utf-8 /W3 /EHsc /LD /MT ^
    /I"%SRC%\bridge" ^
    "%SRC%\bridge\AutoShopInjectBridge.cpp" "%SRC%\bridge\BridgePipeServer.cpp" "%SRC%\bridge\VendorComm.cpp" ^
    /Fo:%RUN%\ ^
@@ -54,7 +54,7 @@ cl /nologo /W3 /EHsc /LD /MT ^
 if errorlevel 1 exit /b 1
 
 REM --- injector (T1) ----------------------------------------------------------
-cl /nologo /W3 /EHsc /MT ^
+cl /nologo /utf-8 /W3 /EHsc /MT ^
    "%SRC%\injector\AutoShopInjectBridgeInjector.cpp" ^
    /Fo:%RUN%\ ^
    /Fe:%RUN%\AutoShopInjectBridgeInjector.exe ^
@@ -63,7 +63,7 @@ cl /nologo /W3 /EHsc /MT ^
 if errorlevel 1 exit /b 1
 
 REM --- in-process verification harness ----------------------------------------
-cl /nologo /W3 /EHsc /MT ^
+cl /nologo /utf-8 /W3 /EHsc /MT ^
    "%SRC%\host\BridgeTestHost.cpp" ^
    /Fo:%RUN%\ ^
    /Fe:%RUN%\BridgeTestHost.exe ^

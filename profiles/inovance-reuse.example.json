@@ -1,0 +1,11 @@
+{
+  "workspaceRoot": "D:\\PLCmcp-work\\inovance\\workspace",
+  "stateRoot": "D:\\PLCmcp-work\\inovance\\state",
+  "pythonExecutablePath": "E:\\my_project\\AI\\jobs\\Python311\\python.exe",
+  "autoShopWorkerPath": "D:\\PLCmcp\\tools\\InovanceAutoShop\\autoshop_worker.py",
+  "autoShopProfilePath": "D:\\PLCmcp\\tools\\InovanceAutoShop\\upstream\\src\\autoshop_mcp\\native\\profile.json",
+  "autoShopInstallDirectory": "D:\\Inovance Control\\AutoShop",
+  "enableOfflineBuild": false,
+  "timeoutSeconds": 120,
+  "maxOutputBytes": 4194304
+}

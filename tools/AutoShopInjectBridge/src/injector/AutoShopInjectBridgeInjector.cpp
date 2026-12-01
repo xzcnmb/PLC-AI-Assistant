@@ -349,9 +349,16 @@ bool GetExportRvaFromFile(const std::wstring& dllPath, const char* exportName, D
 std::wstring HandoffDir()
 {
     wchar_t temp[MAX_PATH] = {0};
-    ::GetTempPathW(MAX_PATH, temp);
-    std::wstring dir = std::wstring(temp) + L"plcmcp-handoff\\inject-bridge";
-    ::CreateDirectoryW(dir.c_str(), nullptr); // may already exist
+    if (::GetTempPathW(MAX_PATH, temp) == 0)
+        return L"";
+    std::wstring parent = std::wstring(temp) + L"plcmcp-handoff";
+    if (!::CreateDirectoryW(parent.c_str(), nullptr) && ::GetLastError() != ERROR_ALREADY_EXISTS)
+        return L"";
+    std::wstring dir = parent + L"\\inject-bridge";
+    if (!::CreateDirectoryW(dir.c_str(), nullptr) && ::GetLastError() != ERROR_ALREADY_EXISTS)
+        return L"";
+    if ((::GetFileAttributesW(dir.c_str()) & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        return L"";
     return dir;
 }
 
@@ -364,7 +371,10 @@ bool WritePendingConfig(DWORD pid, const std::string& pipeName,
                         const char* compileGateRvaText,
                         const char* compileGateOwnerRvaText)
 {
-    std::wstring path = HandoffDir() + L"\\pending-" + std::to_wstring(pid) + L".json";
+    std::wstring dir = HandoffDir();
+    if (dir.empty())
+        return false;
+    std::wstring path = dir + L"\\pending-" + std::to_wstring(pid) + L".json";
     char json[1280];
     snprintf(json, sizeof(json),
              "{\"pid\":%lu,\"pipeName\":%s,\"allowWrite\":%s,\"allowForce\":%s,"
@@ -389,9 +399,10 @@ bool WritePendingConfig(DWORD pid, const std::string& pipeName,
         return false;
     }
     DWORD written = 0;
-    ::WriteFile(file, json, static_cast<DWORD>(strlen(json)), &written, nullptr);
+    DWORD expected = static_cast<DWORD>(strlen(json));
+    BOOL ok = ::WriteFile(file, json, expected, &written, nullptr);
     ::CloseHandle(file);
-    return true;
+    return ok && written == expected;
 }
 
 // ---------------------------------------------------------------------------
@@ -779,8 +790,12 @@ int RunLaunch(const LaunchOptions& options)
     auto rollback = [&](const char* stage, const std::string& detail, int code) {
         ::TerminateProcess(process.hProcess, (UINT)-1);
         ::WaitForSingleObject(process.hProcess, 10000);
-        std::wstring pending = HandoffDir() + L"\\pending-" + std::to_wstring(pid) + L".json";
-        ::DeleteFileW(pending.c_str());
+        std::wstring dir = HandoffDir();
+        if (!dir.empty())
+        {
+            std::wstring pending = dir + L"\\pending-" + std::to_wstring(pid) + L".json";
+            ::DeleteFileW(pending.c_str());
+        }
         char json[768];
         snprintf(json, sizeof(json),
                  "{\"event\":\"failed\",\"stage\":\"%s\",\"pid\":%lu,\"reason\":%s,\"rolledBack\":true}",
@@ -1166,7 +1181,7 @@ int wmain(int argc, wchar_t** argv)
         std::string pidFileDefault;
         {
             std::wstring dir = HandoffDir();
-            pidFileDefault = Narrow(dir) + "\\owned-instances.jsonl";
+            pidFileDefault = dir.empty() ? std::string() : Narrow(dir) + "\\owned-instances.jsonl";
         }
         options.pidFile = pidFileDefault;
         for (int i = 2; i < argc; ++i)
