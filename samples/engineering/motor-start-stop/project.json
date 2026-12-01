@@ -1,0 +1,252 @@
+{
+  "projectId": "motor-start-stop",
+  "title": "Offline motor start/stop example",
+  "description": "Level-1 demonstration only. No PLC addresses, vendor compilation or hardware verification.",
+  "schemaVersion": "1.0",
+  "variables": [
+    {
+      "name": "Start",
+      "dataType": "BOOL",
+      "kind": "Input",
+      "sourceRequirementIds": [
+        "REQ-RUN"
+      ],
+      "isStandardInstanceType": false
+    },
+    {
+      "name": "Stop",
+      "dataType": "BOOL",
+      "kind": "Input",
+      "sourceRequirementIds": [
+        "REQ-STOP"
+      ],
+      "isStandardInstanceType": false
+    },
+    {
+      "name": "Run",
+      "dataType": "BOOL",
+      "kind": "Output",
+      "initialValue": "false",
+      "sourceRequirementIds": [
+        "REQ-RUN",
+        "REQ-STOP"
+      ],
+      "isStandardInstanceType": false
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-RUN",
+      "title": "Start and hold run command",
+      "category": "Functional",
+      "priority": 100,
+      "acceptanceCriteria": [
+        "Start asserts Run; release Start keeps Run asserted."
+      ],
+      "sourceRefs": []
+    },
+    {
+      "id": "REQ-STOP",
+      "title": "Stop dominates both start and seal-in",
+      "category": "Interlock",
+      "priority": 100,
+      "acceptanceCriteria": [
+        "Stop withdraws Run even while Start is held."
+      ],
+      "sourceRefs": []
+    }
+  ],
+  "devices": [],
+  "stateMachines": [],
+  "scenarios": [
+    {
+      "id": "start-stop",
+      "title": "Start, hold, stop, inhibit",
+      "initialInputs": {},
+      "steps": [
+        {
+          "comment": "start",
+          "setInputs": {
+            "Start": "true"
+          },
+          "settleScans": 1,
+          "assertions": [
+            {
+              "variable": "Run",
+              "operator": "IsTrue",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            }
+          ]
+        },
+        {
+          "comment": "hold",
+          "setInputs": {
+            "Start": "false"
+          },
+          "settleScans": 1,
+          "assertions": [
+            {
+              "variable": "Run",
+              "operator": "IsTrue",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            }
+          ]
+        },
+        {
+          "comment": "stop",
+          "setInputs": {
+            "Stop": "true"
+          },
+          "settleScans": 1,
+          "assertions": [
+            {
+              "variable": "Run",
+              "operator": "IsFalse",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            }
+          ]
+        },
+        {
+          "comment": "stop dominates held start",
+          "setInputs": {
+            "Start": "true"
+          },
+          "settleScans": 1,
+          "assertions": [
+            {
+              "variable": "Run",
+              "operator": "IsFalse",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            }
+          ]
+        }
+      ],
+      "sourceRequirementIds": [
+        "REQ-RUN",
+        "REQ-STOP"
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "programId": "MotorStartStop",
+      "title": "Start/stop latch (seal-in)",
+      "networks": [
+        {
+          "id": "N1",
+          "title": "Start/stop latch",
+          "comment": "Seal-in: Run stays energised until the Stop contact opens.",
+          "elements": [
+            {
+              "kind": "PowerRailLeft",
+              "id": "RAIL_L",
+              "comment": "Left power rail",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            },
+            {
+              "kind": "NormallyOpenContact",
+              "id": "S1",
+              "variable": "Start",
+              "comment": "Start push button",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            },
+            {
+              "kind": "NormallyOpenContact",
+              "id": "S3",
+              "variable": "Run",
+              "comment": "Run seal-in contact",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            },
+            {
+              "kind": "NormallyClosedContact",
+              "id": "S2",
+              "variable": "Stop",
+              "comment": "Stop push button (opens both branches)",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            },
+            {
+              "kind": "OutputCoil",
+              "id": "K1",
+              "variable": "Run",
+              "comment": "Run output",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            },
+            {
+              "kind": "PowerRailRight",
+              "id": "RAIL_R",
+              "comment": "Right power rail",
+              "sourceRequirementIds": [
+                "REQ-RUN",
+                "REQ-STOP"
+              ]
+            }
+          ],
+          "connections": [
+            {
+              "from": "RAIL_L",
+              "fromPort": "Out",
+              "to": "S1",
+              "toPort": "In"
+            },
+            {
+              "from": "RAIL_L",
+              "fromPort": "Out",
+              "to": "S3",
+              "toPort": "In"
+            },
+            {
+              "from": "S1",
+              "fromPort": "Out",
+              "to": "S2",
+              "toPort": "In"
+            },
+            {
+              "from": "S3",
+              "fromPort": "Out",
+              "to": "S2",
+              "toPort": "In"
+            },
+            {
+              "from": "S2",
+              "fromPort": "Out",
+              "to": "K1",
+              "toPort": "In"
+            }
+          ],
+          "sourceRequirementIds": [
+            "REQ-RUN",
+            "REQ-STOP"
+          ]
+        }
+      ],
+      "schemaVersion": "1.0"
+    }
+  ]
+}

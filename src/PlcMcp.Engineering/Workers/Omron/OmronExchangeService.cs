@@ -880,8 +880,8 @@ public sealed class OmronExchangeService
 
     private static OmronExchangeReport ParseAutomationMl(string fullPath, string sourceSha256, long byteLength, XElement root)
     {
-        string projectName = root.Attribute("FileName")?.Value
-            ?? root.Descendants().FirstOrDefault(e => e.Name.LocalName == "WriterProjectTitle")?.Value
+        string projectName = root.Descendants().FirstOrDefault(e => e.Name.LocalName == "WriterProjectTitle")?.Value
+            ?? root.Attribute("FileName")?.Value
             ?? Path.GetFileNameWithoutExtension(fullPath);
 
         var objects = new List<OmronCaexObjectInfo>();

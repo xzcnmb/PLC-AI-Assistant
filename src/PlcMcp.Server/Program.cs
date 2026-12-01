@@ -1,8 +1,9 @@
 using System.Text;
 using PlcMcp.Adapters;
+using PlcMcp.Engineering.Workers.AutoShop;
+using PlcMcp.Engineering.Workers.Codesys;
 using PlcMcp.Server.Mcp;
 using PlcMcp.Server.Governance;
-using PlcMcp.Engineering.Workers.Codesys;
 
 Console.InputEncoding = Encoding.UTF8;
 Console.OutputEncoding = Encoding.UTF8;
@@ -14,46 +15,95 @@ Console.CancelKeyPress += (_, e) =>
     cts.Cancel();
 };
 
+const string usage = "Usage: PlcMcp.Server [--config <readonly-targets.json>] [--smart-project-root <absolute-directory>] " +
+    "[--engineering-enable] " +
+    "[--autoshop-bridge] [--autoshop-bridge-path <register-path>] [--autoshop-compile-rva <hex>] " +
+    "[--autoshop-allow-physical-write] [--autoshop-allow-physical-download] " +
+    "[--codesys-exe <path> --codesys-profile <name> --codesys-version <version> --codesys-script <path> --codesys-script-sha256 <sha256> --codesys-project-root <absolute-directory>] " +
+    "[--gxworks3-probe <path> --gxworks3-probe-sha256 <sha256> --gxworks3-exe <path> --gxworks3-version <version>]";
+
 string? configPath = null;
 string? smartProjectRoot = null;
-CodesysWorkerConfig? codesysConfig = null;
-GxWorks3ProbeConfig? gxworks3Config = null;
+bool autoShopBridge = false;
+string? autoShopBridgePath = null;
+string? autoShopCompileRva = null;
+bool autoShopAllowPhysicalWrite = false;
+bool autoShopAllowPhysicalDownload = false;
+bool engineeringEnable = false;
 var codesysValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 var gxworks3Values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-for (var i = 0; i < args.Length; i += 2)
+for (var i = 0; i < args.Length; i++)
 {
-    if (i + 1 >= args.Length || args[i] is not (
-        "--config" or "--smart-project-root" or
-        "--codesys-exe" or "--codesys-profile" or "--codesys-version" or "--codesys-script" or "--codesys-script-sha256" or "--codesys-project-root" or
-        "--gxworks3-probe" or "--gxworks3-probe-sha256" or "--gxworks3-exe" or "--gxworks3-version"))
+    string? ReadValue()
     {
-        Console.Error.WriteLine("Usage: PlcMcp.Server [--config <readonly-targets.json>] [--smart-project-root <absolute-directory>] [--codesys-exe <path> --codesys-profile <name> --codesys-version <version> --codesys-script <path> --codesys-script-sha256 <sha256> --codesys-project-root <absolute-directory>] [--gxworks3-probe <path> --gxworks3-probe-sha256 <sha256> --gxworks3-exe <path> --gxworks3-version <version>]");
-        return 2;
-    }
-    if (args[i] == "--config" && configPath is null) configPath = args[i + 1];
-    else if (args[i] == "--smart-project-root" && smartProjectRoot is null) smartProjectRoot = args[i + 1];
-    else if (args[i].StartsWith("--codesys-", StringComparison.Ordinal))
-    {
-        if (!codesysValues.TryAdd(args[i], args[i + 1]))
+        if (i + 1 >= args.Length)
         {
-            Console.Error.WriteLine($"Option '{args[i]}' can be supplied only once.");
-            return 2;
+            Console.Error.WriteLine(usage);
+            return null;
         }
+        return args[++i];
     }
-    else if (args[i].StartsWith("--gxworks3-", StringComparison.Ordinal))
+
+    switch (args[i])
     {
-        if (!gxworks3Values.TryAdd(args[i], args[i + 1]))
-        {
-            Console.Error.WriteLine($"Option '{args[i]}' can be supplied only once.");
-            return 2;
-        }
-    }
-    else
-    {
-        Console.Error.WriteLine("Each option can be supplied only once.");
-        return 2;
+        case "--config":
+            if (configPath is not null || (configPath = ReadValue()) is null) { Console.Error.WriteLine(usage); return 2; }
+            break;
+        case "--smart-project-root":
+            if (smartProjectRoot is not null || (smartProjectRoot = ReadValue()) is null) { Console.Error.WriteLine(usage); return 2; }
+            break;
+        case "--autoshop-bridge":
+            if (autoShopBridge) { Console.Error.WriteLine("Each option can be supplied only once."); return 2; }
+            autoShopBridge = true;
+            break;
+        case "--autoshop-bridge-path":
+            if (autoShopBridgePath is not null || (autoShopBridgePath = ReadValue()) is null) { Console.Error.WriteLine(usage); return 2; }
+            break;
+        case "--autoshop-compile-rva":
+            if (autoShopCompileRva is not null || (autoShopCompileRva = ReadValue()) is null) { Console.Error.WriteLine(usage); return 2; }
+            break;
+        case "--autoshop-allow-physical-write":
+            if (autoShopAllowPhysicalWrite) { Console.Error.WriteLine("Each option can be supplied only once."); return 2; }
+            autoShopAllowPhysicalWrite = true;
+            break;
+        case "--autoshop-allow-physical-download":
+            if (autoShopAllowPhysicalDownload) { Console.Error.WriteLine("Each option can be supplied only once."); return 2; }
+            autoShopAllowPhysicalDownload = true;
+            break;
+        case "--engineering-enable":
+            if (engineeringEnable) { Console.Error.WriteLine("Each option can be supplied only once."); return 2; }
+            engineeringEnable = true;
+            break;
+        default:
+            if (args[i].StartsWith("--codesys-", StringComparison.Ordinal))
+            {
+                var value = ReadValue();
+                if (value is null || !codesysValues.TryAdd(args[i], value))
+                {
+                    Console.Error.WriteLine($"Option '{args[i]}' can be supplied only once.");
+                    return 2;
+                }
+            }
+            else if (args[i].StartsWith("--gxworks3-", StringComparison.Ordinal))
+            {
+                var value = ReadValue();
+                if (value is null || !gxworks3Values.TryAdd(args[i], value))
+                {
+                    Console.Error.WriteLine($"Option '{args[i]}' can be supplied only once.");
+                    return 2;
+                }
+            }
+            else
+            {
+                Console.Error.WriteLine(usage);
+                return 2;
+            }
+            break;
     }
 }
+
+CodesysWorkerConfig? codesysConfig = null;
+GxWorks3ProbeConfig? gxworks3Config = null;
 
 if (codesysValues.Count > 0)
 {
@@ -108,12 +158,39 @@ if (gxworks3Values.Count > 0)
     };
 }
 
+AutoShopBridgeConfig? autoShopBridgeConfig = null;
+AutoShopInjectToolsOptions? autoShopInjectOptions = null;
+if (autoShopBridge)
+{
+    autoShopBridgeConfig = new AutoShopBridgeConfig
+    {
+        RegisterPath = string.IsNullOrWhiteSpace(autoShopBridgePath) ? "PlcMcp.AutoShopBridge" : autoShopBridgePath
+    };
+    if (!string.IsNullOrWhiteSpace(autoShopCompileRva))
+    {
+        // E3 compile-entry override; the default is the verified 0x15A2EC0 compile-all entry.
+        autoShopInjectOptions = new AutoShopInjectToolsOptions
+        {
+            CompileEntryHint = $"{autoShopCompileRva} (compile-entry override)"
+        };
+    }
+}
+
 PlcRuntimeHost host;
 ServerGovernanceServices governance;
 try
 {
     host = configPath is null ? DefaultPlcComposition.Create() : ConfiguredPlcComposition.Load(configPath);
-    governance = new ServerGovernanceServices(Path.Combine(AppContext.BaseDirectory, "data"), smartProjectRoot, codesysConfig, gxworks3Config);
+    governance = new ServerGovernanceServices(
+        Path.Combine(AppContext.BaseDirectory, "data"),
+        smartProjectRoot,
+        autoShopBridgeConfig,
+        codesysConfig,
+        gxworks3Config,
+        autoShopInjectOptions: autoShopInjectOptions,
+        allowPhysicalWrite: autoShopAllowPhysicalWrite,
+        allowPhysicalDownload: autoShopAllowPhysicalDownload,
+        enableEngineering: engineeringEnable);
 }
 catch (Exception ex)
 {
@@ -130,5 +207,20 @@ try
 }
 catch (OperationCanceledException)
 {
+}
+finally
+{
+    // Clean up any owned AutoShop experiment instance (identity re-verified; journal recovery).
+    if (governance.AutoShopInject is not null)
+    {
+        try
+        {
+            await governance.AutoShopInject.StopOwnedAsync(cts.Token);
+        }
+        catch
+        {
+            // shutdown cleanup is best-effort
+        }
+    }
 }
 return 0;

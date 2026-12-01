@@ -1,0 +1,4 @@
+Name,Address,DataType,Kind,Comment,AddressSource
+Start,0.00,BOOL,Input,,allocated
+Stop,0.01,BOOL,Input,,allocated
+Run,100.00,BOOL,Output,,allocated

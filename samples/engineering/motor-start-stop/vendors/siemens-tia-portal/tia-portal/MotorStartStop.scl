@@ -1,0 +1,27 @@
+(*
+  PLCmcp generated SCL source for Siemens TIA Portal (S7-1200 / S7-1500).
+  Program id : MotorStartStop
+  Author     : PLCmcp
+  Status     : GENERATED and structurally self-checked only - NOT imported into TIA Portal,
+               NOT compiled by TIA Portal, NOT verified on a device. Unverified offline artifact.
+  Sections   : VAR_INPUT / VAR_OUTPUT assume a function-block style interface; importing this text
+               as a PROGRAM (OB) requires converting them to PLC tags / a DB. Not validated.
+*)
+PROGRAM "MotorStartStop"
+TITLE = 'Start/stop latch (seal-in)'
+VERSION : 0.1
+
+VAR_INPUT
+    Start : Bool;
+    Stop : Bool;
+END_VAR
+
+VAR_OUTPUT
+    Run : Bool := false;
+END_VAR
+
+BEGIN
+    // ---- N1: Start/stop latch
+    // Seal-in: Run stays energised until the Stop contact opens.
+    Run := (Start OR Run) AND NOT Stop;
+END_PROGRAM

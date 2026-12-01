@@ -1,0 +1,41 @@
+{
+  "status": "Succeeded",
+  "evidence": "FormatChecked",
+  "artifacts": [
+    {
+      "kind": "sysmac-st-primary",
+      "relativePath": "SysmacStudio/MotorStartStop.st",
+      "byteLength": 1592,
+      "sha256": "37e7a3253793193b26790e9686a57d6cf171b5bc8aa5eaaeada57db0d2a46be8"
+    },
+    {
+      "kind": "sysmac-builder-import-script-experimental",
+      "relativePath": "SysmacStudio/import/MotorStartStop.sysmac-builder-import.ps1",
+      "byteLength": 4689,
+      "sha256": "13fd9eea0683a8469403faa652ab7ffcfebcd9eb0ca80f886480cdf16df6ec48"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "Info",
+      "code": "BD-SYSMAC-040",
+      "message": "\u0027SysmacStudio/import/MotorStartStop.sysmac-builder-import.ps1\u0027 is EXPERIMENTAL: an external-tool import description only. It was generated, never executed, and proves nothing about Sysmac Studio."
+    },
+    {
+      "severity": "Info",
+      "code": "BD-SYSMAC-041",
+      "message": "Evidence: Generated \u002B FormatChecked by PLCmcp\u0027s own ST text structure check only. NOT imported into Sysmac Studio, NOT compiled by the Sysmac compiler, NOT downloaded to a controller. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165 Sysmac Studio\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002"
+    }
+  ],
+  "outputDirectory": "vendors/omron-sysmac",
+  "formatChecks": [
+    {
+      "passed": true,
+      "checker": "plcmcp-sysmac-st-structure/1.0",
+      "diagnostics": [],
+      "summary": "plcmcp-sysmac-st-structure/1.0: passed. Checked single PROGRAM/END_PROGRAM block, VAR/END_VAR and comment balance, terminated statements, declared instance members. Text structure only - NOT a Sysmac Studio compile and NOT a type check."
+    }
+  ],
+  "hasErrors": false,
+  "summary": "Succeeded (FormatChecked): 2 file(s) in \u0027vendors/omron-sysmac\u0027, 0 error(s), 0 warning(s)."
+}

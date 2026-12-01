@@ -1,0 +1,524 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.plcmcp.dev/engineering/engineering-project.schema.json",
+  "title": "PLCmcp Engineering Project 1.0",
+  "description": "JSON Schema for the vendor-neutral engineering project (src/PlcMcp.Engineering/Projects/EngineeringProject.cs, EngineeringProjectSchema.Version = 1.0): variables, requirements, devices, state machines, verification scenarios and embedded ladder programs. This schema describes SHAPE ONLY. Cross-reference and type semantics are enforced by EngineeringProjectValidator (PRJ-001..PRJ-012), RequirementGate (REQ-001..REQ-003) and, for the embedded programs, LadderValidator (LDR-1xx). The $id is a stable identifier, not a network location; resolve it and the sibling ladder-ir.schema.json against local copies.",
+  "$ref": "#/$defs/engineeringProject",
+  "$defs": {
+    "stringList": {
+      "type": "array",
+      "description": "Ordered id list. Absent means empty (serializer default is an empty list); explicit null is rejected on purpose so the application gate never sees a null collection.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "stringMap": {
+      "type": "object",
+      "description": "Name -> value text map. Absent means empty (serializer default is an empty map); explicit null is rejected on purpose.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "variableKind": {
+      "enum": [
+        "Input",
+        "Output",
+        "Internal",
+        "Instance",
+        "Constant"
+      ]
+    },
+    "signalDirection": {
+      "enum": [
+        "Input",
+        "Output",
+        "InOut"
+      ]
+    },
+    "requirementCategory": {
+      "enum": [
+        "Functional",
+        "Safety",
+        "Interlock",
+        "Sequencing",
+        "Timing",
+        "Hmi",
+        "Io",
+        "Documentation",
+        "Other"
+      ]
+    },
+    "deviceKind": {
+      "enum": [
+        "Sensor",
+        "Actuator",
+        "Valve",
+        "Motor",
+        "Drive",
+        "Hmi",
+        "Safety",
+        "Other"
+      ]
+    },
+    "assertionOperator": {
+      "enum": [
+        "IsTrue",
+        "IsFalse",
+        "Equals",
+        "NotEquals",
+        "GreaterThan",
+        "GreaterOrEqual",
+        "LessThan",
+        "LessOrEqual",
+        "Changed",
+        "Unchanged"
+      ]
+    },
+    "engineeringProject": {
+      "type": "object",
+      "description": "EngineeringProject: WHAT the PLC must do, independent of any IDE. Generators turn it into LadderProgram IR; vendor backends then emit IDE-specific artifacts.",
+      "required": [
+        "projectId"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schemaVersion": {
+          "const": "1.0",
+          "description": "EngineeringProjectSchema.Version. Absent means 1.0 (the property has a default value in the serializer model)."
+        },
+        "variables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variableDefinition"
+          }
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirementDefinition"
+          }
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/deviceDefinition"
+          }
+        },
+        "stateMachines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stateMachineDefinition"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/verificationScenario"
+          }
+        },
+        "programs": {
+          "type": "array",
+          "description": "Ladder programs already in the project (hand-authored or a previous generation snapshot).",
+          "items": {
+            "$ref": "./ladder-ir.schema.json#/$defs/ladderProgram"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "variableDefinition": {
+      "type": "object",
+      "description": "A tag in the project variable table. dataType is an IEC 61131-3 name (BOOL, INT, DINT, REAL, TIME, STRING) or a function-block instance type (TON, TOF, TP, CTU, CTD, CTUD, RS, SR, R_TRIG, F_TRIG, ...). The accepted type vocabulary is deliberately NOT enumerated here: it is open to user function blocks and vendor types, and type/kind agreement is enforced by EngineeringProjectValidator (PRJ-003, PRJ-004).",
+      "required": [
+        "name",
+        "dataType"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "IEC 61131-3 identifier. Uniqueness, reserved words and the 128-character limit are enforced by PRJ-001 / PRJ-002, not by this schema."
+        },
+        "dataType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "$ref": "#/$defs/variableKind",
+          "description": "Defaults to Internal when absent (serializer default)."
+        },
+        "initialValue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Initial value as text interpreted against dataType (\"true\", \"0\", \"1.5\", \"T#1s\", \"'text'\")."
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional vendor address hint supplied by the author. This schema asserts nothing about address syntax or about which physical addresses exist."
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList"
+        },
+        "isStandardInstanceType": {
+          "type": "boolean",
+          "description": "Computed read-only property that System.Text.Json also emits (Kind == Instance || StandardInstanceTypes.Contains(DataType)). Accepted so that a serialized project validates unchanged; it is ignored when deserializing."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "requirementDefinition": {
+      "type": "object",
+      "description": "A single verifiable requirement from the specification. Ids are referenced from every generated element.",
+      "required": [
+        "id",
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "category": {
+          "$ref": "#/$defs/requirementCategory",
+          "description": "Defaults to Functional when absent (serializer default)."
+        },
+        "priority": {
+          "type": "integer",
+          "description": "1 = highest; defaults to 100 when absent. The schema does not constrain the range because the model documents no bound."
+        },
+        "acceptanceCriteria": {
+          "$ref": "#/$defs/stringList"
+        },
+        "sourceRefs": {
+          "$ref": "#/$defs/stringList",
+          "description": "Provenance such as spec.pdf#page=12 or chat#3."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "deviceDefinition": {
+      "type": "object",
+      "description": "A physical device (sensor, actuator, ...) whose signals appear in the variable table.",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "$ref": "#/$defs/deviceKind",
+          "description": "Defaults to Other when absent (serializer default)."
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/deviceSignal"
+          }
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "deviceSignal": {
+      "type": "object",
+      "description": "One wire of a device bound to a project variable. Whether the variable exists and whether its kind matches the direction is enforced by PRJ-005 / PRJ-006.",
+      "required": [
+        "name",
+        "variable"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "direction": {
+          "$ref": "#/$defs/signalDirection",
+          "description": "Defaults to Input when absent (serializer default)."
+        },
+        "dataType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Defaults to \"BOOL\" when absent (serializer default)."
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional vendor address hint supplied by the author (for example %I0.0, CIO 0.00, X10). The schema validates that it is text; it does not validate or invent address syntax."
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "stateMachineDefinition": {
+      "type": "object",
+      "description": "Step/grafcet style state machine. The generator writes the active state number to stateVariable (INT). Broken topology is reported as PRJ-012.",
+      "required": [
+        "id",
+        "name",
+        "stateVariable",
+        "initialStateId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stateVariable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "initialStateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stateDefinition"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stateTransition"
+          }
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "stateDefinition": {
+      "type": "object",
+      "description": "A state of a state machine. Outputs listed in activeOutputs are TRUE while it is active.",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "activeOutputs": {
+          "$ref": "#/$defs/stringList"
+        },
+        "entryActions": {
+          "type": "array",
+          "description": "One-time actions on entry, written Target := Source (Move) or Target := true|false (Set/Reset). Statement syntax is parsed by the generator, not by this schema.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "stateTransition": {
+      "type": "object",
+      "description": "Transition between states. Among enabled transitions of the active state the lowest priority wins. condition uses the ConditionExpression grammar (case-insensitive keywords, AND/OR/NOT, R_EDGE/F_EDGE, comparisons); it is validated by the generator/parser, not by this schema.",
+      "required": [
+        "id",
+        "fromStateId",
+        "toStateId",
+        "condition"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromStateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toStateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Boolean expression such as \"Start AND NOT Fault\"."
+        },
+        "priority": {
+          "type": "integer",
+          "description": "Defaults to 100 when absent (serializer default)."
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "verificationScenario": {
+      "type": "object",
+      "description": "Offline verification scenario executed by LadderScenarioRunner against the level-1 simulator.",
+      "required": [
+        "id",
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "initialInputs": {
+          "$ref": "#/$defs/stringMap",
+          "description": "Variable name -> literal text applied before the first step."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scenarioStep"
+          }
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "scenarioStep": {
+      "type": "object",
+      "description": "One step: apply setInputs, run settleScans scans, then evaluate assertions. Undefined or non-drivable variables are reported as PRJ-009.",
+      "properties": {
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "setInputs": {
+          "$ref": "#/$defs/stringMap",
+          "description": "Variable name -> literal text driving the inputs of this step."
+        },
+        "settleScans": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Scans executed after applying setInputs before assertions run; documented as >= 1 in the model. Defaults to 1 when absent."
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scenarioAssertion"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "scenarioAssertion": {
+      "type": "object",
+      "description": "Single assertion over one variable. expected is free text interpreted against the variable's data type by LadderScenarioRunner; this schema does not require or forbid it per operator, because the runner owns that decision.",
+      "required": [
+        "variable"
+      ],
+      "properties": {
+        "variable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operator": {
+          "$ref": "#/$defs/assertionOperator",
+          "description": "Defaults to Equals when absent (serializer default)."
+        },
+        "expected": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

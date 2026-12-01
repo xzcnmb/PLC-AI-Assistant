@@ -1,0 +1,18 @@
+// PLCmcp → CX-Programmer mnemonic list (CS/CJ/CP instruction names)
+// Program   : MotorStartStop — Start/stop latch (seal-in)
+// Project   : motor-start-stop — Offline motor start/stop example
+// Target    : omron-cx-programmer / CX-Programmer 9.x
+// Dialect   : LD, LD NOT, AND, AND NOT, OR, OR NOT, AND LD, OR LD, OUT, OUT NOT, SET, RSET, TIM, CNT, MOV, END
+// Comments  : every line starting with '//' is a comment and is not part of the instruction list
+// Status    : Succeeded (0 error(s), 0 warning(s))
+// Symbols   : MotorStartStop.cxmn.symbols.csv
+// Disclaimer: Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. 未验证：未导入、未编译、未实机验证。
+
+// N:N1 Start/stop latch
+LD 0.00
+OR 100.00
+AND NOT 0.01
+OUT 100.00
+END
+
+// 1 rung(s), 5 instruction(s).

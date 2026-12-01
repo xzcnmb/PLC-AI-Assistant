@@ -1,0 +1,64 @@
+{
+  "status": "SucceededWithWarnings",
+  "evidence": "FormatChecked",
+  "artifacts": [
+    {
+      "kind": "plcopen-xml",
+      "relativePath": "tia-portal/MotorStartStop.plcopen.xml",
+      "byteLength": 3409,
+      "sha256": "482475c56b4233b9e26c28e511c88db42cac34b4f07e53bf1884e72f1a94458c"
+    },
+    {
+      "kind": "scl",
+      "relativePath": "tia-portal/MotorStartStop.scl",
+      "byteLength": 847,
+      "sha256": "ae9655a4622663b6f5df4160a1721be0573cb81c3df748df0f6bf4cbd0218a5b"
+    },
+    {
+      "kind": "tia-openness-script",
+      "relativePath": "tia-portal/MotorStartStop.OpennessImport.cs",
+      "byteLength": 6091,
+      "sha256": "7a533a7fbe70593da6aaa4adc6d56c4dd62181faceb25fd3556108a4c64f19ed"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "Info",
+      "code": "BD-SIEMENS-TIA-003",
+      "message": "The PLCopen TC6_0201 XML artifact is interchange/archival material only: TIA Portal does not import this format directly. Import the generated SCL source (manually or through the generated Openness script) instead."
+    },
+    {
+      "severity": "Info",
+      "code": "BD-SIEMENS-TIA-004",
+      "message": "SCL VAR_INPUT/VAR_OUTPUT sections describe a function-block style interface; importing the text as a PROGRAM (OB) requires PLC tags, a DB or a FUNCTION_BLOCK instead. Not validated against TIA Portal."
+    },
+    {
+      "severity": "Warning",
+      "code": "BD-SIEMENS-TIA-005",
+      "message": "The TIA Openness import script was generated as TEXT only: it was not executed, Siemens.Engineering.dll is not present on this machine and the API surface used by the script is unverified. \u672A\u9A8C\u8BC1\uFF1A\u811A\u672C\u672A\u6267\u884C\u3001\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3002"
+    }
+  ],
+  "outputDirectory": "vendors/siemens-tia-portal",
+  "formatChecks": [
+    {
+      "passed": true,
+      "checker": "PlcopenXmlParser (PLCmcp internal reader; format check only, NOT a vendor import)",
+      "diagnostics": [],
+      "summary": "PLCopen XML parsed by PLCmcp\u0027s own reader: project \u0027MotorStartStop\u0027, 1 POU(s), 0 symbol(s). Vendor import NOT attempted."
+    },
+    {
+      "passed": true,
+      "checker": "TiaSclStructureChecker (PLCmcp internal text scan; NOT a TIA Portal compiler)",
+      "diagnostics": [],
+      "summary": "SCL skeleton OK: PROGRAM \u0022MotorStartStop\u0022 \u2026 END_PROGRAM, 2 VAR section(s) balanced, 1 body statement(s). Vendor compilation NOT performed."
+    },
+    {
+      "passed": true,
+      "checker": "TiaOpennessScriptChecker (PLCmcp internal text scan; script is never executed)",
+      "diagnostics": [],
+      "summary": "Openness script text OK: Main entry point, TIA Portal attach, external-source import and block generation are present. Script NOT executed; Openness assemblies NOT present; API usage UNVERIFIED."
+    }
+  ],
+  "hasErrors": false,
+  "summary": "SucceededWithWarnings (FormatChecked): 3 file(s) in \u0027vendors/siemens-tia-portal\u0027, 0 error(s), 1 warning(s)."
+}

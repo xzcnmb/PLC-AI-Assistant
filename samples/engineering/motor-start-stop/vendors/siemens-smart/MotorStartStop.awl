@@ -1,0 +1,23 @@
+// ============================================================================
+// PLCmcp  S7-200 SMART  STL (AWL) listing  —  offline generation
+// Project      : motor-start-stop — Offline motor start/stop example
+// Program      : MotorStartStop — Start/stop latch (seal-in)
+// Target       : STEP 7-Micro/WIN SMART V2.x
+// Hardware     : (CPU unspecified)
+// Symbol table : symbols.csv (3 symbol(s))
+// Timer base   : 100 ms — PT counts = ceil(ms / 100); temporary markers start at MB0
+// Mnemonics    : LD/LDN/A/AN/O/ON, LD|A|O + size(B/W/D/R) + compare(=, <>, >, >=, <, <=), = / S / R / NOT, EU / ED (edges), TON / TOF / CTU / CTD / CTUD, MOVB / MOVW / MOVD / MOVR, +I/-I/*I//I, +D/-D/*D//D, +R/-R/*R//R
+// Evidence     : Generated + PLCmcp format check only. No Siemens tool touched this file.
+// Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. 未验证：未导入、未编译、未实机验证。
+// ============================================================================
+
+NETWORK 1 // Start/stop latch
+// Seal-in: Run stays energised until the Stop contact opens.
+// Run output
+LD I0.0
+O Q0.0
+= M0.0
+LD M0.0
+AN I0.1
+= Q0.0
+

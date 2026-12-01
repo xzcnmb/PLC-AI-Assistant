@@ -1,0 +1,46 @@
+{
+  "status": "Succeeded",
+  "evidence": "FormatChecked",
+  "artifacts": [
+    {
+      "kind": "plcopen-xml",
+      "relativePath": "PLCmcpExport.xml",
+      "byteLength": 3379,
+      "sha256": "3ec9ebbff5287c26a79a46594c9887c668c37de1c94fe824d211e9f73a8cc0d0"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "Info",
+      "code": "BD-CODESYS-007",
+      "message": "PLCopen structure check passed: 1 POU, 3 contact(s), 1 coil(s), 0 block(s), rails 1/1."
+    },
+    {
+      "severity": "Info",
+      "code": "BD-CODESYS-008",
+      "message": "The LD body is flat (evidence: TwinCAT/CODESYS layout), so the 1 IR network(s) are not recoverable from the artifact; network coverage was validated through rung-terminator counts only."
+    }
+  ],
+  "outputDirectory": "vendors/codesys",
+  "formatChecks": [
+    {
+      "passed": true,
+      "checker": "codesys-plcopen-structure",
+      "diagnostics": [
+        {
+          "severity": "Info",
+          "code": "BD-CODESYS-007",
+          "message": "PLCopen structure check passed: 1 POU, 3 contact(s), 1 coil(s), 0 block(s), rails 1/1."
+        },
+        {
+          "severity": "Info",
+          "code": "BD-CODESYS-008",
+          "message": "The LD body is flat (evidence: TwinCAT/CODESYS layout), so the 1 IR network(s) are not recoverable from the artifact; network coverage was validated through rung-terminator counts only."
+        }
+      ],
+      "summary": "CODESYS V3 PLCopen structure OK (PLCmcp check, not a CODESYS import): 1 POU, 3 contact(s), 1 coil(s), 0 block(s), rails 1/1."
+    }
+  ],
+  "hasErrors": false,
+  "summary": "Succeeded (FormatChecked): 1 file(s) in \u0027vendors/codesys\u0027, 0 error(s), 0 warning(s)."
+}

@@ -1,0 +1,42 @@
+{
+  "status": "Succeeded",
+  "evidence": "FormatChecked",
+  "artifacts": [
+    {
+      "kind": "symbol-table",
+      "relativePath": "symbols.csv",
+      "byteLength": 104,
+      "sha256": "79a456bafe01b84c26abf0e4d52f7aaf4de120c092b14a2ffbfa1cac8e0e9d8a"
+    },
+    {
+      "kind": "stl-listing",
+      "relativePath": "MotorStartStop.awl",
+      "byteLength": 1249,
+      "sha256": "28ed4080741d542875c3d960d0482cc0bcf03ff3408b0d8cf1855c265184f818"
+    },
+    {
+      "kind": "st-review-text",
+      "relativePath": "MotorStartStop.st",
+      "byteLength": 1161,
+      "sha256": "0d25b4f5cb8d326e2be1efaeae4f19f020c4f6a84bb26738114fe25d36010912"
+    }
+  ],
+  "diagnostics": [],
+  "outputDirectory": "vendors/siemens-smart",
+  "formatChecks": [
+    {
+      "passed": true,
+      "checker": "PLCmcp.SmartSymbolTableRoundTrip",
+      "diagnostics": [],
+      "summary": "Symbol table round trip OK: 3 symbol(s), addresses and types unchanged."
+    },
+    {
+      "passed": true,
+      "checker": "PLCmcp.SmartStlSyntaxChecker",
+      "diagnostics": [],
+      "summary": "STL syntax OK: 1 network(s), 6 instruction(s), 0 error(s)."
+    }
+  ],
+  "hasErrors": false,
+  "summary": "Succeeded (FormatChecked): 3 file(s) in \u0027vendors/siemens-smart\u0027, 0 error(s), 0 warning(s)."
+}

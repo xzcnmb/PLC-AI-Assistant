@@ -1,0 +1,60 @@
+{
+  "status": "Succeeded",
+  "evidence": "FormatChecked",
+  "artifacts": [
+    {
+      "kind": "melsec-instruction-list",
+      "relativePath": "MotorStartStop.il.txt",
+      "byteLength": 654,
+      "sha256": "ab0a5187f0b41caafe192dd745a5d0046346d286da99149c979fafc3fd11e55e"
+    },
+    {
+      "kind": "melsec-device-comments",
+      "relativePath": "MotorStartStop.devices.csv",
+      "byteLength": 157,
+      "sha256": "d650b094663c2a23ed4af7a8beb6a236733e37ad79aae56f9b31674f06734220"
+    },
+    {
+      "kind": "melsec-symbols",
+      "relativePath": "MotorStartStop.symbols.json",
+      "byteLength": 892,
+      "sha256": "5589a86ac363a5db56f7396fa9bfd6849d7110127c311efdde121f5584220cbc"
+    },
+    {
+      "kind": "generation-manifest",
+      "relativePath": "MotorStartStop.manifest.json",
+      "byteLength": 2009,
+      "sha256": "4988b33e2c08b45f84d4768059aef60f91fd35b1181d4a6585fff68b687141f9"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "Info",
+      "code": "BD-GXW3-022",
+      "message": "Target option \u0027CreationDateTime\u0027 is not read by the GX Works3 backend and was ignored. Documented keys: InputDeviceStart, InputPoints, OutputDeviceStart, OutputPoints, InternalBitDeviceStart, InternalBitPoints, WordDeviceStart, WordPoints, TimerDeviceStart, TimerPoints, CounterDeviceStart, CounterPoints, TimerBaseMs, MaxCommentLength, AlwaysOnDevice."
+    }
+  ],
+  "outputDirectory": "vendors/mitsubishi-gxworks3",
+  "formatChecks": [
+    {
+      "passed": true,
+      "checker": "PLCmcp MELSEC instruction list reader",
+      "diagnostics": [],
+      "summary": "Instruction list read back cleanly: 1 rung(s), 4 instruction(s), END present."
+    },
+    {
+      "passed": true,
+      "checker": "PLCmcp device comment table reader",
+      "diagnostics": [],
+      "summary": "Device comment table read back cleanly: 3 row(s), no duplicate device."
+    },
+    {
+      "passed": true,
+      "checker": "PLCmcp generation manifest reader",
+      "diagnostics": [],
+      "summary": "Manifest read back cleanly; honesty flags are all false and the artifact list matches."
+    }
+  ],
+  "hasErrors": false,
+  "summary": "Succeeded (FormatChecked): 4 file(s) in \u0027vendors/mitsubishi-gxworks3\u0027, 0 error(s), 0 warning(s)."
+}

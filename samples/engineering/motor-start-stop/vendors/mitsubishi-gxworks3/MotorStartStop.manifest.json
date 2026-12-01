@@ -1,0 +1,53 @@
+{
+  "manifestSchemaVersion": "1.0",
+  "vendorId": "mitsubishi-gxworks3",
+  "productLine": "GX Works3 1.x",
+  "projectName": "MotorStartStop",
+  "programId": "MotorStartStop",
+  "irSchemaVersion": "1.0",
+  "generatedAtUtc": "2026-11-30T23:53:52.2654092Z",
+  "status": "Succeeded",
+  "evidence": "FormatChecked",
+  "vendorToolUsed": false,
+  "importedIntoTool": false,
+  "compiledByVendorTool": false,
+  "verifiedOnDevice": false,
+  "manifestListsItself": false,
+  "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+  "notes": [
+    "Generated offline by PLCmcp; GX Works3 was not available on the generating machine.",
+    "Device windows, timer time base and comment length are caller declarations, not GX Works3 CPU parameter values.",
+    "The instruction list carries a sequential rung id, never a MELSEC step count.",
+    "No device comment, symbol or instruction list was imported into a GX Works3 project."
+  ],
+  "artifacts": [
+    {
+      "kind": "melsec-instruction-list",
+      "relativePath": "MotorStartStop.il.txt",
+      "byteLength": 654,
+      "sha256": "ab0a5187f0b41caafe192dd745a5d0046346d286da99149c979fafc3fd11e55e"
+    },
+    {
+      "kind": "melsec-device-comments",
+      "relativePath": "MotorStartStop.devices.csv",
+      "byteLength": 157,
+      "sha256": "d650b094663c2a23ed4af7a8beb6a236733e37ad79aae56f9b31674f06734220"
+    },
+    {
+      "kind": "melsec-symbols",
+      "relativePath": "MotorStartStop.symbols.json",
+      "byteLength": 892,
+      "sha256": "5589a86ac363a5db56f7396fa9bfd6849d7110127c311efdde121f5584220cbc"
+    }
+  ],
+  "totals": {
+    "networks": 1,
+    "rungs": 1,
+    "instructions": 4,
+    "variables": 3,
+    "variablesWithDevice": 3,
+    "variablesWithoutDevice": 0,
+    "commentRows": 3,
+    "unmappedElementDiagnostics": 0
+  }
+}

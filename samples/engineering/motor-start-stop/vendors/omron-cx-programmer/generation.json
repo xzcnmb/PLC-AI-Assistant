@@ -1,0 +1,52 @@
+{
+  "status": "Succeeded",
+  "evidence": "FormatChecked",
+  "artifacts": [
+    {
+      "kind": "cx-mnemonic",
+      "relativePath": "MotorStartStop.cxmn.txt",
+      "byteLength": 889,
+      "sha256": "a843f0d64cd50237d5cf49c899446440ff1e28a7b19bb2e9b2df5cae3f206f75"
+    },
+    {
+      "kind": "cx-symbols",
+      "relativePath": "MotorStartStop.cxmn.symbols.csv",
+      "byteLength": 148,
+      "sha256": "172c514ab4fdc0e93c153a5c5dfbce8af0f9a3f6a79f311396da4aa181db5350"
+    },
+    {
+      "kind": "doc",
+      "relativePath": "MotorStartStop.cxmn.README.md",
+      "byteLength": 2876,
+      "sha256": "a5d6fddf9dedd054c88be3fc9f83305cc6962facd287b79e1f6902a1bf2ceebd"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "Info",
+      "code": "CX-MN-102",
+      "message": "Variable \u0027Start\u0027 had no usable address and was allocated to 0.00."
+    },
+    {
+      "severity": "Info",
+      "code": "CX-MN-102",
+      "message": "Variable \u0027Stop\u0027 had no usable address and was allocated to 0.01."
+    },
+    {
+      "severity": "Info",
+      "code": "CX-MN-102",
+      "message": "Variable \u0027Run\u0027 had no usable address and was allocated to 100.00."
+    }
+  ],
+  "outputDirectory": "vendors/omron-cx-programmer",
+  "formatChecks": [
+    {
+      "passed": true,
+      "checker": "PLCmcp.CxMnemonicFormatCheck v1 (structural re-read; NOT CX-Programmer)",
+      "diagnostics": [],
+      "summary": "Re-read 5 instruction line(s) and 11 comment line(s); all mnemonics, operand counts and operand shapes match this emitter\u0027s table."
+    }
+  ],
+  "hasErrors": false,
+  "summary": "Succeeded (FormatChecked): 3 file(s) in \u0027vendors/omron-cx-programmer\u0027, 0 error(s), 0 warning(s)."
+}

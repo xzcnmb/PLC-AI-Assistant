@@ -1,0 +1,861 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.plcmcp.dev/engineering/ladder-ir.schema.json",
+  "title": "PLCmcp Engineering Ladder IR 1.0",
+  "description": "JSON Schema for the vendor-neutral Ladder Diagram intermediate representation produced and consumed by PlcMcp.Engineering (src/PlcMcp.Engineering/Ladder/LadderIr.cs, PlcMcp.Engineering.Ladder.LadderIrSchema.Version = 1.0). This schema describes SHAPE ONLY: network topology rules (dangling ports, fork/join exits, rail short circuits, duplicate coils, timer/counter instance arms) are enforced by LadderValidator (LDR-1xx) and LadderConditionGraph (LDR-2xx), not here. The $id is a stable identifier, not a network location; resolve it against a local copy of this file.",
+  "$ref": "#/$defs/ladderProgram",
+  "$defs": {
+    "stringList": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "vendorExtensions": {
+      "type": "object",
+      "description": "Free-form vendor extension bag (for example Mitsubishi device comments). Backends ignore keys they do not know.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "ladderProgram": {
+      "type": "object",
+      "description": "LadderProgram: an ordered list of networks executed top to bottom, once per PLC scan.",
+      "required": [
+        "programId",
+        "networks"
+      ],
+      "properties": {
+        "programId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "networks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/network"
+          }
+        },
+        "schemaVersion": {
+          "const": "1.0",
+          "description": "LadderIrSchema.Version. Absent means 1.0 (the property has a default value in the serializer model)."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "network": {
+      "type": "object",
+      "description": "LadderNetwork: one rung. Element order in \"elements\" carries no electrical meaning; only connections do. Every network declares exactly one left rail (id RAIL_L) and one right rail (id RAIL_R); that rule is checked by LadderValidator (LDR-150).",
+      "required": [
+        "id",
+        "elements",
+        "connections",
+        "sourceRequirementIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/connection"
+          }
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "connection": {
+      "type": "object",
+      "description": "LadderConnection: directed edge from the \"Out\" port of one element to the \"In\" port of another (LadderElement.InPort / OutPort are the only two port names). Branches are multiple connections, never special node types.",
+      "required": [
+        "from",
+        "fromPort",
+        "to",
+        "toPort"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source element id (LadderConnection.FromElementId)."
+        },
+        "fromPort": {
+          "const": "Out",
+          "description": "Always \"Out\": the source element must own an Out port (LadderIrSchema.HasOutPort)."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Target element id (LadderConnection.ToElementId)."
+        },
+        "toPort": {
+          "const": "In",
+          "description": "Always \"In\": the target element must own an In port (LadderIrSchema.HasInPort)."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "elementBase": {
+      "type": "object",
+      "description": "Members shared by every LadderElement kind: JsonPolymorphic discriminator \"kind\" (the derived class name) plus id, variable, comment, sourceRequirementIds, vendorExtensions. Kind-specific members are declared by the per-kind $defs.",
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "Polymorphic discriminator, exactly equal to the LadderElement derived type name (LadderIrSchema.ElementTypes keys)."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable element id, unique within the network (LadderValidator LDR-151). Rails use the fixed ids RAIL_L / RAIL_R."
+        },
+        "variable": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Variable reference resolved against the project variable table. Contacts and coils require a BOOL variable (BOOL typing is a validator/backend concern, not a schema concern); composite names such as T1.Q or C1.CV address timer/counter instance members."
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceRequirementIds": {
+          "$ref": "#/$defs/stringList",
+          "description": "Requirement ids this element traces back to."
+        },
+        "vendorExtensions": {
+          "$ref": "#/$defs/vendorExtensions"
+        }
+      }
+    },
+    "element": {
+      "description": "Any LadderElement. Exactly one branch matches because \"kind\" is a const per kind.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/PowerRailLeft"
+        },
+        {
+          "$ref": "#/$defs/PowerRailRight"
+        },
+        {
+          "$ref": "#/$defs/NormallyOpenContact"
+        },
+        {
+          "$ref": "#/$defs/NormallyClosedContact"
+        },
+        {
+          "$ref": "#/$defs/PositiveEdgeContact"
+        },
+        {
+          "$ref": "#/$defs/NegativeEdgeContact"
+        },
+        {
+          "$ref": "#/$defs/OutputCoil"
+        },
+        {
+          "$ref": "#/$defs/SetCoil"
+        },
+        {
+          "$ref": "#/$defs/ResetCoil"
+        },
+        {
+          "$ref": "#/$defs/NegatedCoil"
+        },
+        {
+          "$ref": "#/$defs/TimerOn"
+        },
+        {
+          "$ref": "#/$defs/TimerOff"
+        },
+        {
+          "$ref": "#/$defs/TimerPulse"
+        },
+        {
+          "$ref": "#/$defs/CounterUp"
+        },
+        {
+          "$ref": "#/$defs/CounterDown"
+        },
+        {
+          "$ref": "#/$defs/CounterUpDown"
+        },
+        {
+          "$ref": "#/$defs/Compare"
+        },
+        {
+          "$ref": "#/$defs/Move"
+        },
+        {
+          "$ref": "#/$defs/Arithmetic"
+        },
+        {
+          "$ref": "#/$defs/FunctionBlockCall"
+        },
+        {
+          "$ref": "#/$defs/VendorInstruction"
+        },
+        {
+          "$ref": "#/$defs/RungComment"
+        }
+      ]
+    },
+    "PowerRailLeft": {
+      "description": "Left power rail (id RAIL_L). Out port only.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "PowerRailLeft"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "PowerRailRight": {
+      "description": "Right power rail (id RAIL_R). No ports; the renderer draws it.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "PowerRailRight"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NormallyOpenContact": {
+      "description": "| | contact: In -> Out, conducts when variable is TRUE.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "NormallyOpenContact"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NormallyClosedContact": {
+      "description": "|/| contact: In -> Out, conducts when variable is FALSE.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "NormallyClosedContact"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "PositiveEdgeContact": {
+      "description": "|P| contact: In -> Out, conducts for one scan on a FALSE->TRUE edge of variable.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "PositiveEdgeContact"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NegativeEdgeContact": {
+      "description": "|N| contact: In -> Out, conducts for one scan on a TRUE->FALSE edge of variable.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "NegativeEdgeContact"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "OutputCoil": {
+      "description": "( ) coil: In only. variable := In.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "OutputCoil"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "SetCoil": {
+      "description": "(S) coil: In only. variable := TRUE when In.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "SetCoil"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "ResetCoil": {
+      "description": "(R) coil: In only. variable := FALSE when In.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "ResetCoil"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NegatedCoil": {
+      "description": "(/) coil: In only. variable := NOT In.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "NegatedCoil"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "variable"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "TimerOn": {
+      "description": "IEC TON block: In only, EN-style execution. Results are read as {instance}.Q (BOOL) and {instance}.ET (TIME).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "TimerOn"
+            },
+            "preset": {
+              "type": "string",
+              "minLength": 1,
+              "description": "TIME literal such as T#3s, T#500ms, T#1m30s, or a TIME variable name."
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Timer instance variable name (project variable with kind Instance, dataType TON)."
+            }
+          },
+          "required": [
+            "preset",
+            "instance"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "TimerOff": {
+      "description": "IEC TOF block: In only. Results: {instance}.Q, {instance}.ET.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "TimerOff"
+            },
+            "preset": {
+              "type": "string",
+              "minLength": 1
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "preset",
+            "instance"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "TimerPulse": {
+      "description": "IEC TP block: In only. Results: {instance}.Q, {instance}.ET.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "TimerPulse"
+            },
+            "preset": {
+              "type": "string",
+              "minLength": 1
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "preset",
+            "instance"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "CounterUp": {
+      "description": "IEC CTU block: In only. Results: {instance}.Q (BOOL), {instance}.CV (INT).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "CounterUp"
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "preset": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Integer literal or INT variable name."
+            },
+            "reset": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Optional BOOL variable that resets CV to 0 when TRUE."
+            }
+          },
+          "required": [
+            "instance",
+            "preset"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "CounterDown": {
+      "description": "IEC CTD block: In only, counts FALSE->TRUE edges of In. Results: {instance}.Q, {instance}.CV.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "CounterDown"
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "preset": {
+              "type": "string",
+              "minLength": 1
+            },
+            "load": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Optional BOOL variable that loads CV := PV when TRUE."
+            }
+          },
+          "required": [
+            "instance",
+            "preset"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "CounterUpDown": {
+      "description": "IEC CTUD block: In only (CU), with the CD input driven by countDown. Results: {instance}.QU, {instance}.QD (BOOL), {instance}.CV (INT).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "CounterUpDown"
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "preset": {
+              "type": "string",
+              "minLength": 1
+            },
+            "countDown": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Optional BOOL variable driving the count-down input CD."
+            },
+            "reset": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "load": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "instance",
+            "preset"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Compare": {
+      "description": "Comparison used as a contact: In -> Out conducts when operandA <operator> operandB. Operand text is a variable name or literal (integer / real / quoted string); interpretation belongs to the validator and backends.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Compare"
+            },
+            "operator": {
+              "enum": [
+                "EQ",
+                "NE",
+                "GT",
+                "GE",
+                "LT",
+                "LE"
+              ],
+              "description": "Closed set copied from Compare.Operators."
+            },
+            "operandA": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operandB": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "operator",
+            "operandA",
+            "operandB"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Move": {
+      "description": "MOVE: target := source when In is TRUE. Source may be a variable or a literal; target must be a writable variable (kind rule, not a schema rule).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Move"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "source",
+            "target"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Arithmetic": {
+      "description": "Arithmetic: target := operandA <operator> operandB when In is TRUE.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Arithmetic"
+            },
+            "operator": {
+              "enum": [
+                "ADD",
+                "SUB",
+                "MUL",
+                "DIV",
+                "MOD"
+              ],
+              "description": "Closed set copied from Arithmetic.Operators."
+            },
+            "operandA": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operandB": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "operator",
+            "operandA",
+            "operandB",
+            "target"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "FunctionBlockCall": {
+      "description": "Call of a function block when In is TRUE. blockType is any FB type name (RS, SR, CTU, ... or a user FB); block/parameter semantics belong to the backends, so no type enumeration is claimed here.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "FunctionBlockCall"
+            },
+            "blockType": {
+              "type": "string",
+              "minLength": 1
+            },
+            "instance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "arguments": {
+              "type": "object",
+              "description": "Formal parameter name -> variable name or literal. Absent means no arguments (serializer default is an empty map).",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "blockType",
+            "instance"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "VendorInstruction": {
+      "description": "Vendor-specific instruction with no IR equivalent. Backends that do not recognise instructionCode for their vendor must reject it with an Error diagnostic, never silently drop it. The vendor tag is a free-form string (the model documents Siemens, Omron, Mitsubishi, CODESYS; backend ids follow the same text), so no enumeration is claimed here.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "VendorInstruction"
+            },
+            "vendor": {
+              "type": "string",
+              "minLength": 1
+            },
+            "instructionCode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operands": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "vendor",
+            "instructionCode"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "RungComment": {
+      "description": "Free text attached to a network; no ports, never connected.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/elementBase"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "RungComment"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

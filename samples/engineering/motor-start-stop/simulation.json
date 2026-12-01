@@ -1,0 +1,107 @@
+[
+  {
+    "scenarioId": "start-stop",
+    "scenarioTitle": "Start, hold, stop, inhibit",
+    "passed": true,
+    "steps": [
+      {
+        "index": 0,
+        "comment": "start",
+        "passed": true,
+        "scansExecuted": 1,
+        "appliedInputs": [
+          "Start=true"
+        ],
+        "assertions": [
+          {
+            "variable": "Run",
+            "operator": "IsTrue",
+            "actual": "true",
+            "passed": true,
+            "sourceRequirementIds": [
+              "REQ-RUN",
+              "REQ-STOP"
+            ]
+          }
+        ],
+        "diagnostics": []
+      },
+      {
+        "index": 1,
+        "comment": "hold",
+        "passed": true,
+        "scansExecuted": 1,
+        "appliedInputs": [
+          "Start=false"
+        ],
+        "assertions": [
+          {
+            "variable": "Run",
+            "operator": "IsTrue",
+            "actual": "true",
+            "passed": true,
+            "sourceRequirementIds": [
+              "REQ-RUN",
+              "REQ-STOP"
+            ]
+          }
+        ],
+        "diagnostics": []
+      },
+      {
+        "index": 2,
+        "comment": "stop",
+        "passed": true,
+        "scansExecuted": 1,
+        "appliedInputs": [
+          "Stop=true"
+        ],
+        "assertions": [
+          {
+            "variable": "Run",
+            "operator": "IsFalse",
+            "actual": "false",
+            "passed": true,
+            "sourceRequirementIds": [
+              "REQ-RUN",
+              "REQ-STOP"
+            ]
+          }
+        ],
+        "diagnostics": []
+      },
+      {
+        "index": 3,
+        "comment": "stop dominates held start",
+        "passed": true,
+        "scansExecuted": 1,
+        "appliedInputs": [
+          "Start=true"
+        ],
+        "assertions": [
+          {
+            "variable": "Run",
+            "operator": "IsFalse",
+            "actual": "false",
+            "passed": true,
+            "sourceRequirementIds": [
+              "REQ-RUN",
+              "REQ-STOP"
+            ]
+          }
+        ],
+        "diagnostics": []
+      }
+    ],
+    "diagnostics": [],
+    "totalScans": 4,
+    "elapsedMs": 9.0553,
+    "sourceRequirementIds": [
+      "REQ-RUN",
+      "REQ-STOP"
+    ],
+    "failedSteps": [],
+    "failedAssertions": [],
+    "hasErrors": false
+  }
+]

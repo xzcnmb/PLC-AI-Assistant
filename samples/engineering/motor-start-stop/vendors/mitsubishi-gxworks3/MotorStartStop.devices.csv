@@ -1,0 +1,4 @@
+device,deviceClass,variable,dataType,kind,comment,truncated
+X0,X,Start,BOOL,Input,Start,false
+X1,X,Stop,BOOL,Input,Stop,false
+Y0,Y,Run,BOOL,Output,Run,false

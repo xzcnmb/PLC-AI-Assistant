@@ -1,0 +1,774 @@
+[
+  {
+    "target": {
+      "vendorId": "codesys",
+      "productLine": "CODESYS V3.5 SP15\u002B",
+      "projectName": "MotorStartStop",
+      "options": {
+        "CreationDateTime": "2026-01-01T00:00:00Z"
+      }
+    },
+    "backend": {
+      "identity": {
+        "vendorId": "codesys",
+        "vendor": "Generic",
+        "displayName": "CODESYS V3 (ScriptEngine)",
+        "productLines": [
+          "CODESYS V3.5 SP15\u002B"
+        ]
+      },
+      "capabilities": [
+        {
+          "feature": "ladder.generate",
+          "status": "Supported",
+          "note": "PLCopen XML (TC6_0201) LD export via PlcopenLdWriter with the CODESYS fileHeader profile, then parsed back by PLCmcp."
+        },
+        {
+          "feature": "ladder.import",
+          "status": "Experimental",
+          "note": "Reads a PLCopen XML (TC6_0201) LD export back into the IR with PLCmcp\u0027s own PlcopenLdReader. Native CODESYS V3 .project/.projectarchive containers are NOT read (BD-CODESYS-010); this is a reader round-trip, not a CODESYS import."
+        },
+        {
+          "feature": "ladder.build",
+          "status": "Unsupported",
+          "note": "Compilation needs the CODESYS ScriptEngine/IDE; offline this backend never launches it and returns BuildStatus.Unavailable."
+        },
+        {
+          "feature": "symbols.export",
+          "status": "Experimental",
+          "note": "Only the POU interface variable table is emitted; no CODESYS symbol configuration or device IO mapping is produced."
+        },
+        {
+          "feature": "deviceComments.export",
+          "status": "Experimental",
+          "note": "Network titles/rung comments become PLCopen comment boxes; no device comment table is produced."
+        },
+        {
+          "feature": "program.text",
+          "status": "Unsupported",
+          "note": "LD body only; no ST/IL program text is generated."
+        }
+      ],
+      "requiredTools": [
+        "CODESYS V3.5 SP15\u002B (ScriptEngine) \u2014 required for any real import/compile, not for offline generation"
+      ],
+      "verifiedOn": [],
+      "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+      "hasRealVerification": false
+    },
+    "result": {
+      "status": "Succeeded",
+      "evidence": "FormatChecked",
+      "artifacts": [
+        {
+          "kind": "plcopen-xml",
+          "relativePath": "PLCmcpExport.xml",
+          "byteLength": 3379,
+          "sha256": "3ec9ebbff5287c26a79a46594c9887c668c37de1c94fe824d211e9f73a8cc0d0"
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Info",
+          "code": "BD-CODESYS-007",
+          "message": "PLCopen structure check passed: 1 POU, 3 contact(s), 1 coil(s), 0 block(s), rails 1/1."
+        },
+        {
+          "severity": "Info",
+          "code": "BD-CODESYS-008",
+          "message": "The LD body is flat (evidence: TwinCAT/CODESYS layout), so the 1 IR network(s) are not recoverable from the artifact; network coverage was validated through rung-terminator counts only."
+        }
+      ],
+      "outputDirectory": "vendors/codesys",
+      "formatChecks": [
+        {
+          "passed": true,
+          "checker": "codesys-plcopen-structure",
+          "diagnostics": [
+            {
+              "severity": "Info",
+              "code": "BD-CODESYS-007",
+              "message": "PLCopen structure check passed: 1 POU, 3 contact(s), 1 coil(s), 0 block(s), rails 1/1."
+            },
+            {
+              "severity": "Info",
+              "code": "BD-CODESYS-008",
+              "message": "The LD body is flat (evidence: TwinCAT/CODESYS layout), so the 1 IR network(s) are not recoverable from the artifact; network coverage was validated through rung-terminator counts only."
+            }
+          ],
+          "summary": "CODESYS V3 PLCopen structure OK (PLCmcp check, not a CODESYS import): 1 POU, 3 contact(s), 1 coil(s), 0 block(s), rails 1/1."
+        }
+      ],
+      "hasErrors": false,
+      "summary": "Succeeded (FormatChecked): 1 file(s) in \u0027vendors/codesys\u0027, 0 error(s), 0 warning(s)."
+    }
+  },
+  {
+    "target": {
+      "vendorId": "omron-sysmac",
+      "productLine": "Sysmac Studio 1.x",
+      "projectName": "MotorStartStop",
+      "options": {
+        "CreationDateTime": "2026-01-01T00:00:00Z"
+      }
+    },
+    "backend": {
+      "identity": {
+        "vendorId": "omron-sysmac",
+        "vendor": "Omron",
+        "displayName": "Omron Sysmac Studio (NJ/NX)",
+        "productLines": [
+          "Sysmac Studio 1.x"
+        ]
+      },
+      "capabilities": [
+        {
+          "feature": "ladder.generate",
+          "status": "Supported",
+          "note": "Structured Text for NJ/NX is generated and passes PLCmcp\u0027s own text structure check. Ladder grid, tasks and I/O map are not generated."
+        },
+        {
+          "feature": "program.text",
+          "status": "Supported",
+          "note": "The ST program text is the primary artifact; it is honest only to FormatChecked level."
+        },
+        {
+          "feature": "symbols.export",
+          "status": "Experimental",
+          "note": "Variable declarations are embedded in the ST VAR block only; no Sysmac global variable table or device variable export is produced."
+        },
+        {
+          "feature": "deviceComments.export",
+          "status": "Experimental",
+          "note": "Network, element and variable comments are emitted as ST comments only."
+        },
+        {
+          "feature": "ladder.import",
+          "status": "Experimental",
+          "note": "Reads a PLCopen TC6_0201 LD XML document back into the IR with PLCmcp\u0027s own PlcopenLdReader (that is the interchange format the Sysmac profile of the PLCopen writer targets). Native Sysmac project/export containers (.smc2/.oem) and Structured Text -\u003E ladder reverse conversion are NOT read: they fail with BD-SYSMAC-020. Evidence stops at FormatChecked; no Sysmac Studio took part."
+        },
+        {
+          "feature": "ladder.build",
+          "status": "Unsupported",
+          "note": "The Sysmac Studio compiler is a vendor IDE component; BuildAsync reports Unavailable."
+        }
+      ],
+      "requiredTools": [
+        "Sysmac Studio 1.x (manual import of the PLCopen LD XML / of the generated artifacts, plus build and download; not scriptable in a verified way)",
+        "NJ/NX controller (only for evidence beyond FormatChecked)"
+      ],
+      "verifiedOn": [],
+      "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+      "hasRealVerification": false
+    },
+    "result": {
+      "status": "Succeeded",
+      "evidence": "FormatChecked",
+      "artifacts": [
+        {
+          "kind": "sysmac-st-primary",
+          "relativePath": "SysmacStudio/MotorStartStop.st",
+          "byteLength": 1592,
+          "sha256": "37e7a3253793193b26790e9686a57d6cf171b5bc8aa5eaaeada57db0d2a46be8"
+        },
+        {
+          "kind": "sysmac-builder-import-script-experimental",
+          "relativePath": "SysmacStudio/import/MotorStartStop.sysmac-builder-import.ps1",
+          "byteLength": 4689,
+          "sha256": "13fd9eea0683a8469403faa652ab7ffcfebcd9eb0ca80f886480cdf16df6ec48"
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Info",
+          "code": "BD-SYSMAC-040",
+          "message": "\u0027SysmacStudio/import/MotorStartStop.sysmac-builder-import.ps1\u0027 is EXPERIMENTAL: an external-tool import description only. It was generated, never executed, and proves nothing about Sysmac Studio."
+        },
+        {
+          "severity": "Info",
+          "code": "BD-SYSMAC-041",
+          "message": "Evidence: Generated \u002B FormatChecked by PLCmcp\u0027s own ST text structure check only. NOT imported into Sysmac Studio, NOT compiled by the Sysmac compiler, NOT downloaded to a controller. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165 Sysmac Studio\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002"
+        }
+      ],
+      "outputDirectory": "vendors/omron-sysmac",
+      "formatChecks": [
+        {
+          "passed": true,
+          "checker": "plcmcp-sysmac-st-structure/1.0",
+          "diagnostics": [],
+          "summary": "plcmcp-sysmac-st-structure/1.0: passed. Checked single PROGRAM/END_PROGRAM block, VAR/END_VAR and comment balance, terminated statements, declared instance members. Text structure only - NOT a Sysmac Studio compile and NOT a type check."
+        }
+      ],
+      "hasErrors": false,
+      "summary": "Succeeded (FormatChecked): 2 file(s) in \u0027vendors/omron-sysmac\u0027, 0 error(s), 0 warning(s)."
+    }
+  },
+  {
+    "target": {
+      "vendorId": "omron-cx-programmer",
+      "productLine": "CX-Programmer 9.x",
+      "projectName": "MotorStartStop",
+      "options": {
+        "CreationDateTime": "2026-01-01T00:00:00Z"
+      }
+    },
+    "backend": {
+      "identity": {
+        "vendorId": "omron-cx-programmer",
+        "vendor": "Omron",
+        "displayName": "Omron CX-Programmer (CP/CJ/CS)",
+        "productLines": [
+          "CX-Programmer 9.x"
+        ]
+      },
+      "capabilities": [
+        {
+          "feature": "ladder.generate",
+          "status": "Supported",
+          "note": "Writes \u003Cprogram\u003E.cxmn.txt, \u003Cprogram\u003E.cxmn.symbols.csv and a README; the text is re-read by PLCmcp\u0027s own format checker, not by CX-Programmer."
+        },
+        {
+          "feature": "program.text",
+          "status": "Supported",
+          "note": "CX-Programmer mnemonic list text: LD/LD NOT, AND/AND NOT, OR/OR NOT, AND LD/OR LD, OUT/OUT NOT, SET, RSET, TIM, CNT, MOV, END. Edge contacts, comparison contacts, arithmetic and FB calls are rejected with a diagnostic."
+        },
+        {
+          "feature": "symbols.export",
+          "status": "Supported",
+          "note": "Address \u2192 variable/comment table (CSV). Loading it into CX-Programmer is a manual step."
+        },
+        {
+          "feature": "deviceComments.export",
+          "status": "Experimental",
+          "note": "Comments are carried in the symbol CSV; writing CX-Programmer device comments is not implemented."
+        },
+        {
+          "feature": "ladder.import",
+          "status": "Unsupported",
+          "note": "Reading CX-Programmer project files (.cxp/.cxt/.cxp) into the IR is not implemented."
+        },
+        {
+          "feature": "ladder.build",
+          "status": "Unsupported",
+          "note": "No CX-Programmer compiler or PLC is available to this process."
+        }
+      ],
+      "requiredTools": [
+        "CX-Programmer 9.x (only for the human paste-in / compile / download steps)"
+      ],
+      "verifiedOn": [],
+      "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+      "hasRealVerification": false
+    },
+    "result": {
+      "status": "Succeeded",
+      "evidence": "FormatChecked",
+      "artifacts": [
+        {
+          "kind": "cx-mnemonic",
+          "relativePath": "MotorStartStop.cxmn.txt",
+          "byteLength": 889,
+          "sha256": "a843f0d64cd50237d5cf49c899446440ff1e28a7b19bb2e9b2df5cae3f206f75"
+        },
+        {
+          "kind": "cx-symbols",
+          "relativePath": "MotorStartStop.cxmn.symbols.csv",
+          "byteLength": 148,
+          "sha256": "172c514ab4fdc0e93c153a5c5dfbce8af0f9a3f6a79f311396da4aa181db5350"
+        },
+        {
+          "kind": "doc",
+          "relativePath": "MotorStartStop.cxmn.README.md",
+          "byteLength": 2876,
+          "sha256": "a5d6fddf9dedd054c88be3fc9f83305cc6962facd287b79e1f6902a1bf2ceebd"
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Info",
+          "code": "CX-MN-102",
+          "message": "Variable \u0027Start\u0027 had no usable address and was allocated to 0.00."
+        },
+        {
+          "severity": "Info",
+          "code": "CX-MN-102",
+          "message": "Variable \u0027Stop\u0027 had no usable address and was allocated to 0.01."
+        },
+        {
+          "severity": "Info",
+          "code": "CX-MN-102",
+          "message": "Variable \u0027Run\u0027 had no usable address and was allocated to 100.00."
+        }
+      ],
+      "outputDirectory": "vendors/omron-cx-programmer",
+      "formatChecks": [
+        {
+          "passed": true,
+          "checker": "PLCmcp.CxMnemonicFormatCheck v1 (structural re-read; NOT CX-Programmer)",
+          "diagnostics": [],
+          "summary": "Re-read 5 instruction line(s) and 11 comment line(s); all mnemonics, operand counts and operand shapes match this emitter\u0027s table."
+        }
+      ],
+      "hasErrors": false,
+      "summary": "Succeeded (FormatChecked): 3 file(s) in \u0027vendors/omron-cx-programmer\u0027, 0 error(s), 0 warning(s)."
+    }
+  },
+  {
+    "target": {
+      "vendorId": "mitsubishi-gxworks3",
+      "productLine": "GX Works3 1.x",
+      "projectName": "MotorStartStop",
+      "options": {
+        "CreationDateTime": "2026-01-01T00:00:00Z"
+      }
+    },
+    "backend": {
+      "identity": {
+        "vendorId": "mitsubishi-gxworks3",
+        "vendor": "Mitsubishi",
+        "displayName": "Mitsubishi GX Works3 (iQ-R/FX5)",
+        "productLines": [
+          "GX Works3 1.x"
+        ]
+      },
+      "capabilities": [
+        {
+          "feature": "ladder.generate",
+          "status": "Supported",
+          "note": "Writes MELSEC mnemonic text, a device comment table and a device/symbol table for the modelled subset, offline."
+        },
+        {
+          "feature": "deviceComments.export",
+          "status": "Experimental",
+          "note": "\u5DE5\u7A0B\u6CE8\u91CA\u8868 as CSV/JSON review artifacts. The layout is PLCmcp\u0027s; it was never imported into GX Works3."
+        },
+        {
+          "feature": "symbols.export",
+          "status": "Supported",
+          "note": "Device assignment table (PLCmcp JSON layout) with the source of every assignment."
+        },
+        {
+          "feature": "program.text",
+          "status": "Supported",
+          "note": "Mnemonic instruction list. Unmapped IR elements are reported (BD-GXW3-010), never guessed."
+        },
+        {
+          "feature": "ladder.import",
+          "status": "Experimental",
+          "note": "Reads PLCmcp\u0027s own GX Works3 bundle back into the IR. This is NOT a GX Works3 project/export reader."
+        },
+        {
+          "feature": "ladder.build",
+          "status": "Unsupported",
+          "note": "No offline GX Works3 compiler/CLI exists in this build; compiling requires the real IDE (not available here)."
+        }
+      ],
+      "requiredTools": [
+        "GX Works3 (iQ-R / FX5) for import, compile and download"
+      ],
+      "verifiedOn": [],
+      "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+      "hasRealVerification": false
+    },
+    "result": {
+      "status": "Succeeded",
+      "evidence": "FormatChecked",
+      "artifacts": [
+        {
+          "kind": "melsec-instruction-list",
+          "relativePath": "MotorStartStop.il.txt",
+          "byteLength": 654,
+          "sha256": "ab0a5187f0b41caafe192dd745a5d0046346d286da99149c979fafc3fd11e55e"
+        },
+        {
+          "kind": "melsec-device-comments",
+          "relativePath": "MotorStartStop.devices.csv",
+          "byteLength": 157,
+          "sha256": "d650b094663c2a23ed4af7a8beb6a236733e37ad79aae56f9b31674f06734220"
+        },
+        {
+          "kind": "melsec-symbols",
+          "relativePath": "MotorStartStop.symbols.json",
+          "byteLength": 892,
+          "sha256": "5589a86ac363a5db56f7396fa9bfd6849d7110127c311efdde121f5584220cbc"
+        },
+        {
+          "kind": "generation-manifest",
+          "relativePath": "MotorStartStop.manifest.json",
+          "byteLength": 2009,
+          "sha256": "4988b33e2c08b45f84d4768059aef60f91fd35b1181d4a6585fff68b687141f9"
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Info",
+          "code": "BD-GXW3-022",
+          "message": "Target option \u0027CreationDateTime\u0027 is not read by the GX Works3 backend and was ignored. Documented keys: InputDeviceStart, InputPoints, OutputDeviceStart, OutputPoints, InternalBitDeviceStart, InternalBitPoints, WordDeviceStart, WordPoints, TimerDeviceStart, TimerPoints, CounterDeviceStart, CounterPoints, TimerBaseMs, MaxCommentLength, AlwaysOnDevice."
+        }
+      ],
+      "outputDirectory": "vendors/mitsubishi-gxworks3",
+      "formatChecks": [
+        {
+          "passed": true,
+          "checker": "PLCmcp MELSEC instruction list reader",
+          "diagnostics": [],
+          "summary": "Instruction list read back cleanly: 1 rung(s), 4 instruction(s), END present."
+        },
+        {
+          "passed": true,
+          "checker": "PLCmcp device comment table reader",
+          "diagnostics": [],
+          "summary": "Device comment table read back cleanly: 3 row(s), no duplicate device."
+        },
+        {
+          "passed": true,
+          "checker": "PLCmcp generation manifest reader",
+          "diagnostics": [],
+          "summary": "Manifest read back cleanly; honesty flags are all false and the artifact list matches."
+        }
+      ],
+      "hasErrors": false,
+      "summary": "Succeeded (FormatChecked): 4 file(s) in \u0027vendors/mitsubishi-gxworks3\u0027, 0 error(s), 0 warning(s)."
+    }
+  },
+  {
+    "target": {
+      "vendorId": "mitsubishi-gxworks2",
+      "productLine": "GX Works2 1.x",
+      "projectName": "MotorStartStop",
+      "options": {
+        "CreationDateTime": "2026-01-01T00:00:00Z"
+      }
+    },
+    "backend": {
+      "identity": {
+        "vendorId": "mitsubishi-gxworks2",
+        "vendor": "Mitsubishi",
+        "displayName": "Mitsubishi GX Works2 (FX/Q/L)",
+        "productLines": [
+          "GX Works2 1.x"
+        ]
+      },
+      "capabilities": [
+        {
+          "feature": "ladder.generate",
+          "status": "Supported",
+          "note": "Device comment CSV and instruction list CSV, lowered from the vendor-neutral ladder IR."
+        },
+        {
+          "feature": "deviceComments.export",
+          "status": "Supported",
+          "note": "Two-column \u0027Device,Comment\u0027 CSV built only from device addresses the project declares."
+        },
+        {
+          "feature": "program.text",
+          "status": "Supported",
+          "note": "MELSEC instruction list CSV (LD/AND/OR/OUT/SET/RST/TIM/CNT family, comparison contacts, MOV/arithmetic)."
+        },
+        {
+          "feature": "symbols.export",
+          "status": "Unsupported",
+          "note": "No symbol or device-assignment table is exported; variables must carry Mitsubishi device addresses already."
+        },
+        {
+          "feature": "ladder.import",
+          "status": "Unsupported",
+          "note": "Reading a GX Works2 project or CSV export back into the IR is not implemented; only PLCmcp readback validation exists."
+        },
+        {
+          "feature": "ladder.build",
+          "status": "Unsupported",
+          "note": "GX Works2 exposes no headless build entry point this backend can drive; nothing is compiled."
+        }
+      ],
+      "requiredTools": [
+        "GX Works2 1.x \u2014 NOT installed and NOT used on this machine (offline generation only)"
+      ],
+      "verifiedOn": [],
+      "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+      "hasRealVerification": false
+    },
+    "result": {
+      "status": "Failed",
+      "evidence": "FormatChecked",
+      "artifacts": [
+        {
+          "kind": "gxworks2-device-comment-csv",
+          "relativePath": "GXW2_DeviceComment.csv",
+          "byteLength": 15,
+          "sha256": "e4d205e67581bd3531fb9f53ca7c0e6b80817c20b5e55d8d9ed1c5fff336eb68"
+        },
+        {
+          "kind": "gxworks2-instruction-list-csv",
+          "relativePath": "GXW2_InstructionList.csv",
+          "byteLength": 34,
+          "sha256": "8e08280a620527fd324d0a02f6cb025e58f57da8828d4f07c71172cbcb49fcd5"
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "code": "BD-GXW2-003",
+          "message": "Variable \u0027Start\u0027 has no device comment: no Mitsubishi device address is declared for \u0027Start\u0027."
+        },
+        {
+          "severity": "Warning",
+          "code": "BD-GXW2-003",
+          "message": "Variable \u0027Stop\u0027 has no device comment: no Mitsubishi device address is declared for \u0027Stop\u0027."
+        },
+        {
+          "severity": "Warning",
+          "code": "BD-GXW2-003",
+          "message": "Variable \u0027Run\u0027 has no device comment: no Mitsubishi device address is declared for \u0027Run\u0027."
+        },
+        {
+          "severity": "Error",
+          "code": "BD-GXW2-007",
+          "message": "Contact \u0027K1\u0027 in network \u0027N1\u0027 cannot address a device: no Mitsubishi device address is declared for \u0027Start\u0027.",
+          "networkId": "N1",
+          "elementId": "K1"
+        }
+      ],
+      "outputDirectory": "vendors/mitsubishi-gxworks2",
+      "formatChecks": [
+        {
+          "passed": true,
+          "checker": "plcmcp-gxworks2-device-comment-readback",
+          "diagnostics": [],
+          "summary": "Device comment CSV re-read: 0 row(s), columns \u0027Device,Comment\u0027, no duplicate or implausible device tokens. PLCmcp readback only \u2014 GX Works2 import NOT verified."
+        },
+        {
+          "passed": true,
+          "checker": "plcmcp-gxworks2-instruction-readback",
+          "diagnostics": [],
+          "summary": "Instruction CSV re-read: 0 row(s), columns \u0027Step, Instruction, Operands, Comment\u0027, monotonic steps, \u22643 operands per row. PLCmcp readback only \u2014 GX Works2 import/compile NOT verified."
+        }
+      ],
+      "hasErrors": true,
+      "summary": "Failed (FormatChecked): 2 file(s) in \u0027vendors/mitsubishi-gxworks2\u0027, 1 error(s), 3 warning(s)."
+    }
+  },
+  {
+    "target": {
+      "vendorId": "siemens-tia-portal",
+      "productLine": "TIA Portal V16\u2013V19",
+      "projectName": "MotorStartStop",
+      "options": {
+        "CreationDateTime": "2026-01-01T00:00:00Z"
+      }
+    },
+    "backend": {
+      "identity": {
+        "vendorId": "siemens-tia-portal",
+        "vendor": "Siemens",
+        "displayName": "Siemens TIA Portal (S7-1200/1500)",
+        "productLines": [
+          "TIA Portal V16\u2013V19"
+        ]
+      },
+      "capabilities": [
+        {
+          "feature": "ladder.generate",
+          "status": "Supported",
+          "note": "PLCopen TC6_0201 LD XML, SCL source text and a TIA Openness import script are written offline."
+        },
+        {
+          "feature": "program.text",
+          "status": "Supported",
+          "note": "SCL text is lowered from the IR; it was never compiled by TIA Portal."
+        },
+        {
+          "feature": "symbols.export",
+          "status": "Supported",
+          "note": "The project variable table is exported as the SCL interface and the PLCopen POU interface."
+        },
+        {
+          "feature": "deviceComments.export",
+          "status": "Experimental",
+          "note": "Comments are written into SCL declarations; TIA tag-comment import is unverified."
+        },
+        {
+          "feature": "ladder.import",
+          "status": "Experimental",
+          "note": "PLCopen TC6_0201 LD XML (this backend\u0027s own artifact or any other TC6_0201 LD document) is read back into the ladder IR by PLCmcp\u0027s own reader \u2014 format-level evidence only (FormatChecked). TIA-native SimaticML exports, .ap1x/.zap1x project archives and the generated Openness script are NOT read or executed."
+        },
+        {
+          "feature": "ladder.build",
+          "status": "Unsupported",
+          "note": "No TIA Portal / Openness on this machine: nothing can be imported, generated into a project or compiled."
+        }
+      ],
+      "requiredTools": [
+        "TIA Portal V16-V19 (S7-1200/1500) for import and compilation",
+        "Openness assemblies (Siemens.Engineering.dll) with Openness enabled for scripted import"
+      ],
+      "verifiedOn": [],
+      "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+      "hasRealVerification": false
+    },
+    "result": {
+      "status": "SucceededWithWarnings",
+      "evidence": "FormatChecked",
+      "artifacts": [
+        {
+          "kind": "plcopen-xml",
+          "relativePath": "tia-portal/MotorStartStop.plcopen.xml",
+          "byteLength": 3409,
+          "sha256": "482475c56b4233b9e26c28e511c88db42cac34b4f07e53bf1884e72f1a94458c"
+        },
+        {
+          "kind": "scl",
+          "relativePath": "tia-portal/MotorStartStop.scl",
+          "byteLength": 847,
+          "sha256": "ae9655a4622663b6f5df4160a1721be0573cb81c3df748df0f6bf4cbd0218a5b"
+        },
+        {
+          "kind": "tia-openness-script",
+          "relativePath": "tia-portal/MotorStartStop.OpennessImport.cs",
+          "byteLength": 6091,
+          "sha256": "7a533a7fbe70593da6aaa4adc6d56c4dd62181faceb25fd3556108a4c64f19ed"
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "Info",
+          "code": "BD-SIEMENS-TIA-003",
+          "message": "The PLCopen TC6_0201 XML artifact is interchange/archival material only: TIA Portal does not import this format directly. Import the generated SCL source (manually or through the generated Openness script) instead."
+        },
+        {
+          "severity": "Info",
+          "code": "BD-SIEMENS-TIA-004",
+          "message": "SCL VAR_INPUT/VAR_OUTPUT sections describe a function-block style interface; importing the text as a PROGRAM (OB) requires PLC tags, a DB or a FUNCTION_BLOCK instead. Not validated against TIA Portal."
+        },
+        {
+          "severity": "Warning",
+          "code": "BD-SIEMENS-TIA-005",
+          "message": "The TIA Openness import script was generated as TEXT only: it was not executed, Siemens.Engineering.dll is not present on this machine and the API surface used by the script is unverified. \u672A\u9A8C\u8BC1\uFF1A\u811A\u672C\u672A\u6267\u884C\u3001\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3002"
+        }
+      ],
+      "outputDirectory": "vendors/siemens-tia-portal",
+      "formatChecks": [
+        {
+          "passed": true,
+          "checker": "PlcopenXmlParser (PLCmcp internal reader; format check only, NOT a vendor import)",
+          "diagnostics": [],
+          "summary": "PLCopen XML parsed by PLCmcp\u0027s own reader: project \u0027MotorStartStop\u0027, 1 POU(s), 0 symbol(s). Vendor import NOT attempted."
+        },
+        {
+          "passed": true,
+          "checker": "TiaSclStructureChecker (PLCmcp internal text scan; NOT a TIA Portal compiler)",
+          "diagnostics": [],
+          "summary": "SCL skeleton OK: PROGRAM \u0022MotorStartStop\u0022 \u2026 END_PROGRAM, 2 VAR section(s) balanced, 1 body statement(s). Vendor compilation NOT performed."
+        },
+        {
+          "passed": true,
+          "checker": "TiaOpennessScriptChecker (PLCmcp internal text scan; script is never executed)",
+          "diagnostics": [],
+          "summary": "Openness script text OK: Main entry point, TIA Portal attach, external-source import and block generation are present. Script NOT executed; Openness assemblies NOT present; API usage UNVERIFIED."
+        }
+      ],
+      "hasErrors": false,
+      "summary": "SucceededWithWarnings (FormatChecked): 3 file(s) in \u0027vendors/siemens-tia-portal\u0027, 0 error(s), 1 warning(s)."
+    }
+  },
+  {
+    "target": {
+      "vendorId": "siemens-smart",
+      "productLine": "STEP 7-Micro/WIN SMART V2.x",
+      "projectName": "MotorStartStop",
+      "options": {
+        "CreationDateTime": "2026-01-01T00:00:00Z"
+      }
+    },
+    "backend": {
+      "identity": {
+        "vendorId": "siemens-smart",
+        "vendor": "Siemens",
+        "displayName": "Siemens STEP 7-Micro/WIN SMART (S7-200 SMART)",
+        "productLines": [
+          "STEP 7-Micro/WIN SMART V2.x"
+        ]
+      },
+      "capabilities": [
+        {
+          "feature": "ladder.generate",
+          "status": "Supported",
+          "note": "Writes symbols.csv, \u003Cprogram\u003E.awl (STL) and \u003Cprogram\u003E.st (review text) into the output directory."
+        },
+        {
+          "feature": "symbols.export",
+          "status": "Supported",
+          "note": "Symbol table with Symbol,Address,DataType,Kind,Comment; addresses are PLCmcp-allocated and worker-validated."
+        },
+        {
+          "feature": "program.text",
+          "status": "Supported",
+          "note": "STL/AWL listing per network plus an ST review listing; mnemonic set documented by PLCmcp, unverified against the vendor compiler."
+        },
+        {
+          "feature": "deviceComments.export",
+          "status": "Experimental",
+          "note": "Device-signal comments are folded into the symbol table and the review text only."
+        },
+        {
+          "feature": "ladder.import",
+          "status": "Experimental",
+          "note": "Only the backend\u0027s own symbols.csv can be read back; STL bodies are not re-imported into the IR."
+        },
+        {
+          "feature": "ladder.build",
+          "status": "Unsupported",
+          "note": "Compiling requires STEP 7-Micro/WIN SMART; this backend never launches it."
+        }
+      ],
+      "requiredTools": [
+        "STEP 7-Micro/WIN SMART V2.x \u2014 only needed for import/compile verification, and it was NOT invoked by this backend"
+      ],
+      "verifiedOn": [],
+      "disclaimer": "Offline generation only. No vendor IDE or PLC was available on the machine that produced this report; output has not been imported, compiled or run. \u672A\u9A8C\u8BC1\uFF1A\u672A\u5BFC\u5165\u3001\u672A\u7F16\u8BD1\u3001\u672A\u5B9E\u673A\u9A8C\u8BC1\u3002",
+      "hasRealVerification": false
+    },
+    "result": {
+      "status": "Succeeded",
+      "evidence": "FormatChecked",
+      "artifacts": [
+        {
+          "kind": "symbol-table",
+          "relativePath": "symbols.csv",
+          "byteLength": 104,
+          "sha256": "79a456bafe01b84c26abf0e4d52f7aaf4de120c092b14a2ffbfa1cac8e0e9d8a"
+        },
+        {
+          "kind": "stl-listing",
+          "relativePath": "MotorStartStop.awl",
+          "byteLength": 1249,
+          "sha256": "28ed4080741d542875c3d960d0482cc0bcf03ff3408b0d8cf1855c265184f818"
+        },
+        {
+          "kind": "st-review-text",
+          "relativePath": "MotorStartStop.st",
+          "byteLength": 1161,
+          "sha256": "0d25b4f5cb8d326e2be1efaeae4f19f020c4f6a84bb26738114fe25d36010912"
+        }
+      ],
+      "diagnostics": [],
+      "outputDirectory": "vendors/siemens-smart",
+      "formatChecks": [
+        {
+          "passed": true,
+          "checker": "PLCmcp.SmartSymbolTableRoundTrip",
+          "diagnostics": [],
+          "summary": "Symbol table round trip OK: 3 symbol(s), addresses and types unchanged."
+        },
+        {
+          "passed": true,
+          "checker": "PLCmcp.SmartStlSyntaxChecker",
+          "diagnostics": [],
+          "summary": "STL syntax OK: 1 network(s), 6 instruction(s), 0 error(s)."
+        }
+      ],
+      "hasErrors": false,
+      "summary": "Succeeded (FormatChecked): 3 file(s) in \u0027vendors/siemens-smart\u0027, 0 error(s), 0 warning(s)."
+    }
+  }
+]

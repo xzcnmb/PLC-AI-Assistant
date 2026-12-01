@@ -1,0 +1,12 @@
+; PLCmcp - MITSUBISHI MELSEC instruction list (mnemonic text) - GENERATED OFFLINE
+; Not exported, not imported and not compiled by GX Works3; no device was ever written.
+; Honest status: 离线生成，未导入 GX Works3，未编译，未实机验证 (see the manifest for the declared evidence level).
+; Rung numbers are sequential rung ids, NOT GX Works3 step counts.
+; Elements without a MELSEC mnemonic in this backend are listed as BD-GXW3-010 diagnostics, never emitted.
+;@program id=MotorStartStop schema=1.0 networks=1 rungs=1
+;@rung index=0 network=N1 terminal=K1 variable=Run title=Start/stop_latch
+LD     X0
+OR     Y0
+ANI    X1
+OUT    Y0
+END

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using Microsoft.Win32;
+using PlcMcp.Engineering.Workers.AutoShop;
 using PlcMcp.Engineering.Workers.External;
 
 namespace PlcMcp.Engineering.Doctor;
@@ -13,6 +14,7 @@ public enum VendorSoftwareKind
     SysmacStudio,
     Codesys,
     InoProShop,
+    AutoShop,
     PlcSim,
     GxSimulator,
     CxServer
@@ -44,15 +46,18 @@ public interface IVendorDoctor
 
 public sealed class VendorDoctor : IVendorDoctor
 {
+private readonly AutoShopEnvironmentDetector _autoShopDetector;
     private readonly string? _customGxWorks3Path;
     private readonly string? _customSysmacStudioPath;
     private readonly string? _customCxServerPath;
 
     public VendorDoctor(
+        AutoShopDetectionOptions? autoShopOptions = null,
         string? customGxWorks3Path = null,
         string? customSysmacStudioPath = null,
         string? customCxServerPath = null)
     {
+        _autoShopDetector = new AutoShopEnvironmentDetector(autoShopOptions);
         _customGxWorks3Path = customGxWorks3Path;
         _customSysmacStudioPath = customSysmacStudioPath;
         _customCxServerPath = customCxServerPath;
@@ -68,6 +73,7 @@ public sealed class VendorDoctor : IVendorDoctor
             CheckSoftware(VendorSoftwareKind.SysmacStudio),
             CheckSoftware(VendorSoftwareKind.Codesys),
             CheckSoftware(VendorSoftwareKind.InoProShop),
+            CheckSoftware(VendorSoftwareKind.AutoShop),
             CheckSoftware(VendorSoftwareKind.PlcSim),
             CheckSoftware(VendorSoftwareKind.GxSimulator)
         };
@@ -92,11 +98,26 @@ public sealed class VendorDoctor : IVendorDoctor
             VendorSoftwareKind.SysmacStudio => CheckSysmacStudio(_customSysmacStudioPath, _customCxServerPath),
             VendorSoftwareKind.Codesys => CheckCodesys(),
             VendorSoftwareKind.InoProShop => CheckInoProShop(),
+            VendorSoftwareKind.AutoShop => CheckAutoShop(),
             VendorSoftwareKind.PlcSim => CheckPlcSim(),
             VendorSoftwareKind.GxSimulator => CheckGxSimulator(),
             VendorSoftwareKind.CxServer => CheckCxServer(_customCxServerPath),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
         };
+    }
+
+    private VendorSoftwareReport CheckAutoShop()
+    {
+        // Detection is fully injectable (paths/registry/TCP probes) so tests run offline.
+        AutoShopEnvironmentReport report = _autoShopDetector.Detect();
+        return new VendorSoftwareReport(
+            Kind: VendorSoftwareKind.AutoShop,
+            Name: "Inovance AutoShop",
+            Installed: report.Installed,
+            ExecutablePath: report.ExecutablePath,
+            Version: report.Version,
+            Details: report.Details,
+            Disclaimer: report.Disclaimer);
     }
 
     private static VendorSoftwareReport CheckMicroWinSmart()

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns="http://www.plcopen.org/xml/tc6_0201">
+  <fileHeader companyName="CODESYS" productName="CODESYS" productVersion="3.5" creationDateTime="2026-01-01T00:00:00" />
+  <contentHeader name="MotorStartStop" modificationDateTime="2026-01-01T00:00:00">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes />
+    <pous>
+      <pou name="MotorStartStop" pouType="program">
+        <interface>
+          <inputVars>
+            <variable name="Start">
+              <BOOL />
+            </variable>
+            <variable name="Stop">
+              <BOOL />
+            </variable>
+          </inputVars>
+          <outputVars>
+            <variable name="Run">
+              <BOOL />
+              <initialValue>
+                <simpleValue value="false" />
+              </initialValue>
+            </variable>
+          </outputVars>
+        </interface>
+        <body>
+          <LD>
+            <leftPowerRail localId="0">
+              <position x="40" y="40" />
+              <connectionPointOut />
+            </leftPowerRail>
+            <contact localId="1">
+              <position x="120" y="40" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>Start</variable>
+            </contact>
+            <contact localId="2">
+              <position x="120" y="80" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>Run</variable>
+            </contact>
+            <contact localId="3" negated="true">
+              <position x="200" y="40" />
+              <connectionPointIn>
+                <connection refLocalId="1" />
+                <connection refLocalId="2" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>Stop</variable>
+            </contact>
+            <coil localId="4">
+              <position x="280" y="40" />
+              <connectionPointIn>
+                <connection refLocalId="3" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>Run</variable>
+            </coil>
+            <comment localId="5" height="0" width="0">
+              <position x="40" y="0" />
+              <content>
+                <xhtml:p>Start/stop latch — Seal-in: Run stays energised until the Stop contact opens.</xhtml:p>
+              </content>
+            </comment>
+            <rightPowerRail localId="2147483647">
+              <position x="360" y="40" />
+              <connectionPointIn />
+            </rightPowerRail>
+          </LD>
+        </body>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations>
+      <configuration name="Config0">
+        <resource name="Res0">
+          <task name="MainTask" interval="T#20ms" priority="0">
+            <pouInstance name="MotorStartStop_Instance" typeName="MotorStartStop" />
+          </task>
+        </resource>
+      </configuration>
+    </configurations>
+  </instances>
+</project>

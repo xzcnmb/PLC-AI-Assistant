@@ -1,0 +1,4 @@
+Symbol,Address,DataType,Kind,Comment
+Start,I0.0,BOOL,Input,
+Stop,I0.1,BOOL,Input,
+Run,Q0.0,BOOL,Output,

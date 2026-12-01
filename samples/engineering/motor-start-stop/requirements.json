@@ -1,0 +1,54 @@
+{
+  "isSatisfied": true,
+  "entries": [
+    {
+      "requirementId": "REQ-RUN",
+      "title": "Start and hold run command",
+      "category": "Functional",
+      "status": "Satisfied",
+      "expectation": "any variable",
+      "tracedVariables": [
+        "Start",
+        "Run"
+      ],
+      "matchedVariables": [
+        "Start",
+        "Run"
+      ],
+      "citedElsewhere": [
+        "scenario \u0027start-stop\u0027",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 0",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 1",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 2",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 3"
+      ]
+    },
+    {
+      "requirementId": "REQ-STOP",
+      "title": "Stop dominates both start and seal-in",
+      "category": "Interlock",
+      "status": "Satisfied",
+      "expectation": "a BOOL Input/Output/Internal variable",
+      "tracedVariables": [
+        "Stop",
+        "Run"
+      ],
+      "matchedVariables": [
+        "Stop",
+        "Run"
+      ],
+      "citedElsewhere": [
+        "scenario \u0027start-stop\u0027",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 0",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 1",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 2",
+        "assertion 0 of scenario \u0027start-stop\u0027 step 3"
+      ]
+    }
+  ],
+  "diagnostics": [],
+  "errorCount": 0,
+  "warningCount": 0,
+  "summary": "Requirement gate on project \u0027motor-start-stop\u0027: 2 requirement(s) - 2 satisfied, 0 missing, 0 kind mismatch, 0 not applicable; 0 error(s), 0 warning(s).",
+  "hasErrors": false
+}

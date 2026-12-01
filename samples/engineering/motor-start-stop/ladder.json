@@ -1,0 +1,108 @@
+{
+  "programId": "MotorStartStop",
+  "title": "Start/stop latch (seal-in)",
+  "networks": [
+    {
+      "id": "N1",
+      "title": "Start/stop latch",
+      "comment": "Seal-in: Run stays energised until the Stop contact opens.",
+      "elements": [
+        {
+          "kind": "PowerRailLeft",
+          "id": "RAIL_L",
+          "comment": "Left power rail",
+          "sourceRequirementIds": [
+            "REQ-RUN",
+            "REQ-STOP"
+          ]
+        },
+        {
+          "kind": "NormallyOpenContact",
+          "id": "S1",
+          "variable": "Start",
+          "comment": "Start push button",
+          "sourceRequirementIds": [
+            "REQ-RUN",
+            "REQ-STOP"
+          ]
+        },
+        {
+          "kind": "NormallyOpenContact",
+          "id": "S3",
+          "variable": "Run",
+          "comment": "Run seal-in contact",
+          "sourceRequirementIds": [
+            "REQ-RUN",
+            "REQ-STOP"
+          ]
+        },
+        {
+          "kind": "NormallyClosedContact",
+          "id": "S2",
+          "variable": "Stop",
+          "comment": "Stop push button (opens both branches)",
+          "sourceRequirementIds": [
+            "REQ-RUN",
+            "REQ-STOP"
+          ]
+        },
+        {
+          "kind": "OutputCoil",
+          "id": "K1",
+          "variable": "Run",
+          "comment": "Run output",
+          "sourceRequirementIds": [
+            "REQ-RUN",
+            "REQ-STOP"
+          ]
+        },
+        {
+          "kind": "PowerRailRight",
+          "id": "RAIL_R",
+          "comment": "Right power rail",
+          "sourceRequirementIds": [
+            "REQ-RUN",
+            "REQ-STOP"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "from": "RAIL_L",
+          "fromPort": "Out",
+          "to": "S1",
+          "toPort": "In"
+        },
+        {
+          "from": "RAIL_L",
+          "fromPort": "Out",
+          "to": "S3",
+          "toPort": "In"
+        },
+        {
+          "from": "S1",
+          "fromPort": "Out",
+          "to": "S2",
+          "toPort": "In"
+        },
+        {
+          "from": "S3",
+          "fromPort": "Out",
+          "to": "S2",
+          "toPort": "In"
+        },
+        {
+          "from": "S2",
+          "fromPort": "Out",
+          "to": "K1",
+          "toPort": "In"
+        }
+      ],
+      "sourceRequirementIds": [
+        "REQ-RUN",
+        "REQ-STOP"
+      ]
+    }
+  ],
+  "schemaVersion": "1.0"
+}

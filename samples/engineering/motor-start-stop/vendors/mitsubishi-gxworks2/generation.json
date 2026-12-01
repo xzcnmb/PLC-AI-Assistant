@@ -1,0 +1,59 @@
+{
+  "status": "Failed",
+  "evidence": "FormatChecked",
+  "artifacts": [
+    {
+      "kind": "gxworks2-device-comment-csv",
+      "relativePath": "GXW2_DeviceComment.csv",
+      "byteLength": 15,
+      "sha256": "e4d205e67581bd3531fb9f53ca7c0e6b80817c20b5e55d8d9ed1c5fff336eb68"
+    },
+    {
+      "kind": "gxworks2-instruction-list-csv",
+      "relativePath": "GXW2_InstructionList.csv",
+      "byteLength": 34,
+      "sha256": "8e08280a620527fd324d0a02f6cb025e58f57da8828d4f07c71172cbcb49fcd5"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "Warning",
+      "code": "BD-GXW2-003",
+      "message": "Variable \u0027Start\u0027 has no device comment: no Mitsubishi device address is declared for \u0027Start\u0027."
+    },
+    {
+      "severity": "Warning",
+      "code": "BD-GXW2-003",
+      "message": "Variable \u0027Stop\u0027 has no device comment: no Mitsubishi device address is declared for \u0027Stop\u0027."
+    },
+    {
+      "severity": "Warning",
+      "code": "BD-GXW2-003",
+      "message": "Variable \u0027Run\u0027 has no device comment: no Mitsubishi device address is declared for \u0027Run\u0027."
+    },
+    {
+      "severity": "Error",
+      "code": "BD-GXW2-007",
+      "message": "Contact \u0027K1\u0027 in network \u0027N1\u0027 cannot address a device: no Mitsubishi device address is declared for \u0027Start\u0027.",
+      "networkId": "N1",
+      "elementId": "K1"
+    }
+  ],
+  "outputDirectory": "vendors/mitsubishi-gxworks2",
+  "formatChecks": [
+    {
+      "passed": true,
+      "checker": "plcmcp-gxworks2-device-comment-readback",
+      "diagnostics": [],
+      "summary": "Device comment CSV re-read: 0 row(s), columns \u0027Device,Comment\u0027, no duplicate or implausible device tokens. PLCmcp readback only \u2014 GX Works2 import NOT verified."
+    },
+    {
+      "passed": true,
+      "checker": "plcmcp-gxworks2-instruction-readback",
+      "diagnostics": [],
+      "summary": "Instruction CSV re-read: 0 row(s), columns \u0027Step, Instruction, Operands, Comment\u0027, monotonic steps, \u22643 operands per row. PLCmcp readback only \u2014 GX Works2 import/compile NOT verified."
+    }
+  ],
+  "hasErrors": true,
+  "summary": "Failed (FormatChecked): 2 file(s) in \u0027vendors/mitsubishi-gxworks2\u0027, 1 error(s), 3 warning(s)."
+}

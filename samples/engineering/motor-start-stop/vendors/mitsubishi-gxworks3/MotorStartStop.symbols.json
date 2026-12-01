@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "vendorId": "mitsubishi-gxworks3",
+  "programId": "MotorStartStop",
+  "evidence": "Generated",
+  "vendorToolUsed": false,
+  "symbols": [
+    {
+      "variable": "Start",
+      "device": "X0",
+      "deviceClass": "X",
+      "dataType": "BOOL",
+      "kind": "Input",
+      "wordLength": 1,
+      "source": "AutoAssigned",
+      "note": "Auto-assigned from the X window."
+    },
+    {
+      "variable": "Stop",
+      "device": "X1",
+      "deviceClass": "X",
+      "dataType": "BOOL",
+      "kind": "Input",
+      "wordLength": 1,
+      "source": "AutoAssigned",
+      "note": "Auto-assigned from the X window."
+    },
+    {
+      "variable": "Run",
+      "device": "Y0",
+      "deviceClass": "Y",
+      "dataType": "BOOL",
+      "kind": "Output",
+      "wordLength": 1,
+      "source": "AutoAssigned",
+      "note": "Auto-assigned from the Y window."
+    }
+  ]
+}
