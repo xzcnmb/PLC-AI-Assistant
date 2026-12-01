@@ -1,0 +1,2 @@
+# Preserve the exact upstream bytes recorded in UPSTREAM.md and pinned by the doctor.
+upstream/** -text

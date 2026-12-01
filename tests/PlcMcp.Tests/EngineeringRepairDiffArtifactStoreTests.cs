@@ -194,7 +194,7 @@ public sealed class EngineeringRepairDiffArtifactStoreTests : IDisposable
     public void Existing_evidence_symlink_is_rejected_even_when_it_resolves_to_the_correct_bytes()
     {
         StoredEngineeringArtifact artifact = _store.SaveRepairDiffEvidence(_project, Target, Diff());
-        string path = Path.Combine(_root, artifact.RelativePath);
+        string path = Path.GetFullPath(Path.Combine(_root, artifact.RelativePath));
         string outside = Path.Combine(_root, "outside-evidence.json");
         File.Move(path, outside);
         File.CreateSymbolicLink(path, outside);

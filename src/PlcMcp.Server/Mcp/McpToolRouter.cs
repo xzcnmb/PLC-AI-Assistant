@@ -18,7 +18,7 @@ using PlcMcp.Engineering.Workers.Omron;
 
 namespace PlcMcp.Server.Mcp;
 
-public sealed class McpToolRouter
+public sealed partial class McpToolRouter
 {
     private readonly PlcRuntimeHost _host;
     private readonly PlcRuntimeService _service;
@@ -178,7 +178,7 @@ public sealed class McpToolRouter
                     },
                     required = new[] { "projectDir" }
                 }, HandleAutoShopGenerateProjectAsync);
-            Register("plc_autoshop_monitor_read", "Read-only monitor through the injected AutoShop bridge: stores the loopback target (127.0.0.1, fixed port), returns the read_status call receipt and performs an IN-PROCESS vendor element read: the bridge fills the vendor CSoftAddrMap with the non-stub primitives (tagSoftAddr 5-arg ctor + CMap::SetAt), calls ReadElemValue inside the AutoShop process (accepted, rc=0) and polls BOTH value slots after a settle window — the tag+0x0C CString delivery slot the vendor write-back parser assigns and the tag+0x20 double mirror (type 1=bit / 4=word by address prefix, e.g. M0=bit, D100=word) — reporting a delivered=N discriminator. HONEST VERDICT (G1 value-path analysis, loopback-only): the write-back slot and callback path are fully located and the earlier raw-HWND fault is explained (CWnd* vs HWND misuse, not a UI-state gap), but the vendor value WRITE-BACK is NOT closed on the current backend — the remaining blocker is the in-process session establishment, which is not reverse-engineered (the injected process sends zero wire bytes). delivered=0 values are CALL-LEVEL evidence, never PLC data (a value of 0 may mean either 'register is 0' or 'no response'); delivered>0 values are vendor-stack delivered values, still Experimental and never hardware-verified. Requires a project opened by plc_autoshop_open_project (the injected instance). Reverse-engineered interface, no vendor endorsement, version-locked to AutoShop 4.12.0.2.", true, false,
+            Register("plc_autoshop_monitor_read", "Bounded, read-only loopback monitoring with an explicit source (no automatic fallback). source=vendor (default) requires an owned open AutoShop project for an in-process vendor read and returns call receipts plus delivered count; success=false when requested values were not fully delivered. Vendor value WRITE-BACK is not closed on the current backend: session establishment remains unverified, so unfilled values are CALL-LEVEL evidence, never PLC data. source=modbus uses the existing Inovance H5U Modbus TCP adapter at the configured loopback port; no IDE session required, Bool bits / UInt16 words only, max 32 addresses, per-tag type/quality/time/error. Modbus values are not vendor-DLL delivery or evidence of program loading. Experimental reverse-engineered interface/mapping, no vendor endorsement, version-locked to AutoShop 4.12.0.2, never hardware-verified. Physical endpoints and writes are not exposed by this tool.", true, false,
                 new
                 {
                     type = "object",
@@ -187,7 +187,14 @@ public sealed class McpToolRouter
                         addresses = new
                         {
                             type = "string",
-                            description = "Comma-separated vendor element addresses (e.g. 'D100,M0'); D/R/T/C read as word, M/X/Y/S as bit."
+                            description = "Comma-separated addresses (e.g. 'D100,M0'). Modbus source: Bool X/Y/M/S/T/C/DI, UInt16 D/R/HR/IR; H5U experimental mapping, 1..32 unique entries."
+                        },
+                        source = new
+                        {
+                            type = "string",
+                            @enum = new[] { "vendor", "modbus" },
+                            @default = "vendor",
+                            description = "Explicit data source; never silently substituted."
                         }
                     },
                     required = new[] { "addresses" }
@@ -432,6 +439,7 @@ public sealed class McpToolRouter
 
     private void RegisterTools()
     {
+        RegisterInovanceReuseTools();
         Register(
             name: "plc_engineering_validate",
             description: "Validates an inline Engineering Project or Ladder IR JSON payload (maximum 65,536 characters and depth 32; unknown fields are rejected). Returns machine-readable diagnostics; vendor compilation is not run.",
@@ -1667,7 +1675,8 @@ public sealed class McpToolRouter
     {
         var tools = _governance.AutoShopInject ?? throw new NotSupportedException("AutoShop bridge is not enabled; pass --autoshop-bridge to opt in.");
         string addresses = RequireString(args, "addresses");
-        return await tools.MonitorReadAsync(addresses, cancellationToken).ConfigureAwait(false);
+        string source = TryGetString(args, "source") ?? "vendor";
+        return await tools.MonitorReadAsync(addresses, source, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<object> HandleAutoShopAxisConfigAsync(JsonElement args, CancellationToken cancellationToken)

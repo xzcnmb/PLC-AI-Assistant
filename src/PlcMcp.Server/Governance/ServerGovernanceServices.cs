@@ -11,6 +11,7 @@ using PlcMcp.Engineering.Workers.Codesys;
 using PlcMcp.Engineering.Workers.Keyence;
 using PlcMcp.Engineering.Workers.Omron;
 using PlcMcp.Runtime.Governance;
+using PlcMcp.Engineering.Inovance;
 
 namespace PlcMcp.Server.Governance;
 
@@ -32,6 +33,9 @@ public sealed class ServerGovernanceServices
     public OmronInstallationDoctor OmronDoctor { get; }
     public KeyenceInstallationDoctor KeyenceDoctor { get; }
     public OmronExchangeService? OmronExchange { get; }
+
+    /// <summary>Explicit local-only reuse backends; absent unless --inovance-reuse-config is supplied.</summary>
+    public ReuseJobService? InovanceReuse { get; }
 
     /// <summary>
     /// AutoShop engineering bridge services; non-null only when explicitly enabled via
@@ -115,7 +119,8 @@ public sealed class ServerGovernanceServices
         bool allowPhysicalDownload = false,
         PlcMcp.Engineering.Workers.Keyence.KeyenceDeployOptions? keyenceDeployOptions = null,
         IKvDeployRunner? kvDeployRunner = null,
-        AutoShopWriteRegisterOptions? autoShopWriteRegisterOptions = null)
+        AutoShopWriteRegisterOptions? autoShopWriteRegisterOptions = null,
+        ReuseConfiguration? inovanceReuseConfiguration = null)
     {
         var root = Path.GetFullPath(dataRoot);
         DataRoot = root;
@@ -207,6 +212,19 @@ if (codesysConfig is not null)
             KeyenceDeployOptions = keyenceDeployOptions;
             KeyenceDeploy = new KeyenceDeployProgram(kvDeployRunner);
         }
+
+        if (inovanceReuseConfiguration is not null)
+        {
+            InovanceReuseConfigurationFile.Validate(inovanceReuseConfiguration);
+            _ = new ReuseWorkspace(inovanceReuseConfiguration.WorkspaceRoot);
+            var runner = new ReuseProcessRunner();
+            var backends = new List<IReuseBackend>();
+            if (!string.IsNullOrEmpty(inovanceReuseConfiguration.AutoShopWorkerPath))
+                backends.Add(new AutoShopReuseBackend(inovanceReuseConfiguration, runner));
+            if (!string.IsNullOrEmpty(inovanceReuseConfiguration.InoProShopExecutablePath))
+                backends.Add(new InoProShopReuseBackend(inovanceReuseConfiguration, runner));
+            InovanceReuse = new ReuseJobService(inovanceReuseConfiguration, backends);
+        }
     }
 
     public async Task<CapabilityReport> GetCapabilityReportAsync(TargetProfile target, CancellationToken cancellationToken = default)
@@ -274,6 +292,12 @@ if (codesysConfig is not null)
             autoShopWriteReady
                 ? "plc_autoshop_write_register writes FC5/FC6 Modbus TCP frames to a configured Inovance target with readback; by default ONLY simulation targets on 127.0.0.0/8 hosts are writable (local H5U simulator). Non-loopback writes require --autoshop-allow-physical-write and a consumed external approval binding; the shipped CLI has no external verifier configured, so non-loopback calls fail closed. Mapping table is an unverified documentation default."
                 : "AutoShop write tool is not enabled for this target; pass --autoshop-bridge and use an Inovance target to register the loopback simulator capability."));
+        capabilities.Add(new CapabilityDescriptor(
+            "inovance_offline_reuse", InovanceReuse is not null && target.Vendor == PlcVendor.Inovance
+                ? CapabilityStatus.Experimental : CapabilityStatus.Unsupported,
+            InovanceReuse is not null
+                ? "Explicit local-only AutoShop/H3U or InoProShop reuse jobs configured. Static doctor, version/fingerprint gates and build evidence are evaluated per job; configuration does not prove native compilation, editable LD, CPU compatibility or deployment support. No online PLC operations."
+                : "Local reuse jobs not configured; pass --inovance-reuse-config with an explicit absolute JSON path."));
         return await Task.FromResult(new CapabilityReport(
             target.Id,
             "capability-report-v1",

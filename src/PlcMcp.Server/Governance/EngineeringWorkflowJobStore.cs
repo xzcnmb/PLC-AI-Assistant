@@ -373,7 +373,7 @@ public sealed class EngineeringWorkflowJobStore
             if (createOnly)
                 File.Move(tempPath, path, overwrite: false);
             else
-                File.Move(tempPath, path, overwrite: true);
+                File.Replace(tempPath, path, destinationBackupFileName: null);
         }
         catch (IOException ex)
         {

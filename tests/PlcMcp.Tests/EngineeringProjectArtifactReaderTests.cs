@@ -97,7 +97,7 @@ public sealed class EngineeringProjectArtifactReaderTests : IDisposable
     public void ReadArtifact_RejectsSymlinkEvenWhenHashMatches()
     {
         StoredEngineeringArtifact artifact = _store.SaveGeneratedArtifact(_project, "st", "PROGRAM Main\nEND_PROGRAM");
-        string path = Path.Combine(_root, artifact.RelativePath);
+        string path = Path.GetFullPath(Path.Combine(_root, artifact.RelativePath));
         string outside = Path.Combine(_root, "source.st");
         File.Move(path, outside);
         File.CreateSymbolicLink(path, outside);

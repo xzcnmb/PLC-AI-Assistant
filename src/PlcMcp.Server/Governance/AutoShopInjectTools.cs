@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -272,9 +273,11 @@ public sealed record AutoShopCompileArtifact(
     bool IsNew,
     bool DecryptedOk,
     string? DecryptedHeadHex,
-    string? DecryptError);
+    string? DecryptError,
+    string? Sha256 = null,
+    string? RelativePath = null);
 
-/// <summary>Report of plc_autoshop_compile. Honest: the delivered bridge answers Unsupported.</summary>
+/// <summary>Artifact evidence for a compile request; not a compiler zero-error diagnostic.</summary>
 public sealed record AutoShopCompileReport(
     bool Success,
     string Status,
@@ -305,7 +308,7 @@ public sealed record AutoShopGenerateProjectReport(
     string Disclaimer,
     string LogPath);
 
-/// <summary>Report of plc_autoshop_monitor_read (in-process inject-bridge read; never presented as hardware data).</summary>
+/// <summary>Read evidence with explicit data source; call receipts alone are not delivered values.</summary>
 public sealed record AutoShopMonitorReadReport(
     bool Success,
     string Status,
@@ -318,7 +321,11 @@ public sealed record AutoShopMonitorReadReport(
     string? ElementReceipt,
     string Message,
     string Disclaimer,
-    string LogPath);
+    string LogPath,
+    string Source = "vendor",
+    bool CallReceiptSucceeded = false,
+    int Delivered = 0,
+    IReadOnlyList<TagValue>? Values = null);
 
 /// <summary>
 /// Report of plc_autoshop_download (G2 closed loop over the D1 12939 protocol). Honest
@@ -509,6 +516,17 @@ public sealed class AutoShopInjectTools
                 projectDir, null, false, null, null, [], "directory not prepared.", dirError, disclaimer, LogFile);
         }
         string fullDir = Path.GetFullPath(projectDir);
+        AutoShopInjectSession? current = CurrentSession;
+        if (current is not null &&
+            string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(current.ProjectDir)),
+                Path.TrimEndingDirectorySeparator(fullDir),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        {
+            // AutoShop locks the opened .hcp; release this project before rebuilding it from .hcpp.
+            await StopSessionCoreAsync(cancellationToken).ConfigureAwait(false);
+        }
+
 
         // 2. Prepare a fresh .hcp (the .hcp is decrypted in place on every open).
         PrepareResult prepare;
@@ -657,67 +675,75 @@ public sealed class AutoShopInjectTools
         }
 
         string projectDir = session.ProjectDir;
-        IReadOnlyList<AutoShopCompileArtifact> baseline = CollectArtifacts(projectDir, isNewPredicate: _ => false);
+        IReadOnlyList<AutoShopCompileArtifact> baseline = CollectArtifacts(projectDir, _ => false);
+        var baselineByPath = baseline.ToDictionary(a => a.RelativePath!, StringComparer.OrdinalIgnoreCase);
+        bool Changed(AutoShopCompileArtifact artifact) =>
+            !baselineByPath.TryGetValue(artifact.RelativePath!, out var previous) ||
+            artifact.Sha256 != previous.Sha256 || artifact.Length != previous.Length ||
+            artifact.LastWriteUtc != previous.LastWriteUtc;
 
-        // Bridge compile request. The C# gate carries the E3 entry hint; the native
-        // bridge answers Unsupported until the signature evidence lands.
+        // A submit receipt alone is not proof of a completed compiler run.
         InjectBridgeCompileReport bridge = await session.Services.CompileAsync(cancellationToken).ConfigureAwait(false);
         bool bridgeSaysUnsupported = !bridge.Succeeded;
         TimeSpan pollWindow = bridgeSaysUnsupported
             ? _options.BridgeUnsupportedPollTimeout
             : _options.CompilePollTimeout;
 
-        // Artifact polling (bounded). The poll keeps a short grace window after
-        // the first new artifact (E3: *.foid may land before the *.compile).
+        // Wait for decryptable compile products whose snapshot remains stable across polls.
+        // An auxiliary .foid arriving first must not end the compile-product wait.
         DateTimeOffset deadline = DateTimeOffset.UtcNow + pollWindow;
         List<AutoShopCompileArtifact> artifacts = [];
-        bool timedOut = false;
-        DateTimeOffset? firstArtifactAt = null;
+        IReadOnlyList<AutoShopCompileArtifact> all = baseline;
+        bool stable = false;
+        string? previousSnapshot = null;
+        DateTimeOffset? stableSince = null;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            artifacts = CollectArtifacts(projectDir, isNewPredicate: p => !baseline.Any(b => string.Equals(b.Name, Path.GetFileName(p), StringComparison.OrdinalIgnoreCase)))
-                .Where(a => a.IsNew)
-                .ToList();
-            if (artifacts.Count > 0)
+            all = CollectArtifacts(projectDir, Changed);
+            artifacts = all.Where(a => a.IsNew).ToList();
+            var compiles = artifacts.Where(a => a.Name.EndsWith(".compile", StringComparison.OrdinalIgnoreCase)).ToList();
+            string snapshot = string.Join("|", artifacts.Select(a => $"{a.RelativePath}:{a.Sha256}:{a.LastWriteUtc:O}"));
+            bool ready = compiles.Count > 0 && compiles.All(a => a.DecryptedOk && a.Length > 0 && a.Sha256 is not null);
+            if (ready && snapshot == previousSnapshot)
             {
-                bool hasCompile = artifacts.Any(a => a.Name.EndsWith(".compile", StringComparison.OrdinalIgnoreCase));
-                firstArtifactAt ??= DateTimeOffset.UtcNow;
-                if (hasCompile || DateTimeOffset.UtcNow >= firstArtifactAt + _options.CompileGraceTimeout)
+                stableSince ??= DateTimeOffset.UtcNow;
+                if (DateTimeOffset.UtcNow >= stableSince + _options.CompileGraceTimeout)
                 {
+                    stable = true;
                     break;
                 }
             }
-            if (DateTimeOffset.UtcNow + _options.CompilePollInterval >= deadline)
+            else
             {
-                timedOut = true;
+                stableSince = null;
+            }
+            previousSnapshot = snapshot;
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
                 break;
             }
-            await Task.Delay(_options.CompilePollInterval, cancellationToken).ConfigureAwait(false);
+            TimeSpan remaining = deadline - DateTimeOffset.UtcNow;
+            if (remaining > TimeSpan.Zero)
+                await Task.Delay(remaining < _options.CompilePollInterval ? remaining : _options.CompilePollInterval,
+                    cancellationToken).ConfigureAwait(false);
         }
 
-        IReadOnlyList<AutoShopCompileArtifact> all = baseline.Concat(artifacts).ToList();
+        bool timedOut = !stable;
         string status = bridgeSaysUnsupported ? "Unsupported" : "Experimental";
-        string message;
-        if (bridgeSaysUnsupported)
-        {
-            message = bridge.Message + (artifacts.Count > 0
-                ? $" {artifacts.Count} new artifact(s) appeared during the poll window (from a parallel or previous trigger); " +
-                  "they are listed with their decryption summary below but are NOT evidence that this compile request executed."
-                : " No new compile artifacts appeared; success is not claimed.");
-        }
-        else
-        {
-            message = artifacts.Count > 0
-                ? $"compile: {artifacts.Count} new artifact(s) appeared and were decrypted for verification."
-                : $"compile: no new artifacts appeared within the {pollWindow.TotalSeconds:0.#} s poll window; success is not claimed.";
-        }
+        string message = bridgeSaysUnsupported
+            ? bridge.Message + (artifacts.Count > 0
+                ? $" {artifacts.Count} changed artifact(s) appeared, but are NOT evidence that this refused compile request executed."
+                : " No changed compile artifacts appeared; success is not claimed.")
+            : stable
+                ? $"compile: {artifacts.Count} new or updated artifact(s) observed; compile products decrypted and stable, with SHA-256. " +
+                  "Artifact evidence only: compiler error count and native LD semantics have not been verified."
+                : $"compile: no stable, decryptable new or updated compile product within {pollWindow.TotalSeconds:0.#} s; success is not claimed.";
         IReadOnlyList<AutoShopCompileArtifact> newCompiles = artifacts
-            .Where(a => a.Name.EndsWith(".compile", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        await LogAsync("compile", !bridgeSaysUnsupported && newCompiles.Count > 0, message, session.Pid, projectDir).ConfigureAwait(false);
+            .Where(a => a.Name.EndsWith(".compile", StringComparison.OrdinalIgnoreCase)).ToList();
+        await LogAsync("compile", !bridgeSaysUnsupported && stable, message, session.Pid, projectDir).ConfigureAwait(false);
         return new AutoShopCompileReport(
-            !bridgeSaysUnsupported && newCompiles.Count > 0 && newCompiles.All(a => a.DecryptedOk),
+            !bridgeSaysUnsupported && stable && newCompiles.Count > 0 && newCompiles.All(a => a.DecryptedOk),
             status, projectDir, _options.CompileEntryHint,
             BridgeAnswered: true, bridge.Message, all, timedOut, message, disclaimer, LogFile);
     }
@@ -929,14 +955,38 @@ public sealed class AutoShopInjectTools
 
     // ------------------------------------------------------------------ monitor read
 
-    /// <summary>
-    /// Read-only monitor through the injected bridge: stores the loopback target
-    /// (127.0.0.1, fixed port) and returns the read_status call receipt plus the
-    /// in-process read_elements values. The bridge fills the vendor CSoftAddrMap
-    /// through the non-stub primitives (tagSoftAddr ctor + CMap::SetAt), calls
-    /// ReadElemValue inside the AutoShop process and reads the tag+0x20 value slot
-    /// (F2 pipeline). Loopback-simulator verified; never presented as hardware data.
-    /// </summary>
+    /// <summary>Select an explicit read source; no automatic source substitution.</summary>
+    public async Task<AutoShopMonitorReadReport> MonitorReadAsync(
+        string addresses, string source, CancellationToken cancellationToken = default)
+    {
+        if (source == "vendor")
+            return await MonitorReadAsync(addresses, cancellationToken).ConfigureAwait(false);
+        if (source != "modbus")
+            throw new ArgumentException("source must be 'vendor' or 'modbus'.", nameof(source));
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var values = await AutoShopLoopbackMonitor.ReadAsync(addresses, _options.SimulatorModbusPort,
+                cancellationToken).ConfigureAwait(false);
+            bool success = values.Count > 0 && values.All(v => v.Quality == QualityCode.Good && v.Error is null);
+            string message = success
+                ? "Loopback Modbus TCP values read through the existing Inovance adapter (Bool bits / UInt16 words). " +
+                  "Not vendor-DLL delivery, not proof that a generated program is loaded, and not hardware validation."
+                : "Loopback Modbus TCP read failed; per-tag quality and errors are preserved. No fallback or simulated values were substituted.";
+            await LogAsync("monitor_read_modbus", success, message, null, null).ConfigureAwait(false);
+            return new AutoShopMonitorReadReport(success, "Experimental", null,
+                $"127.0.0.1:{_options.SimulatorModbusPort}", null, false, null, false, null,
+                message, DisclaimerText, LogFile, Source: "modbus", CallReceiptSucceeded: success,
+                Delivered: values.Count(v => v.Quality == QualityCode.Good), Values: values);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Vendor-DLL monitor. Successful call receipts are separate from delivered data.</summary>
     public async Task<AutoShopMonitorReadReport> MonitorReadAsync(string addresses, CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -977,7 +1027,10 @@ public sealed class AutoShopInjectTools
         string elementReceipt = elements.Succeeded
             ? $"count={elements.Count}; {elements.Note}" + (string.IsNullOrWhiteSpace(elements.Values) ? "" : $"; values={elements.Values}")
             : $"read_elements failed: {elements.Message}";
-        bool success = setTarget.Succeeded && status.Succeeded && elements.Succeeded;
+        bool callSucceeded = setTarget.Succeeded && setTarget.Stored == true && status.Succeeded && elements.Succeeded;
+        int requested = addresses.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length;
+        bool success = callSucceeded && requested > 0 && elements.Count == requested && elements.Delivered == requested
+            && !string.IsNullOrWhiteSpace(elements.Values);
         // G1 value-path verdict (docs/inovance-autoshop-monitor-values.md): the write-back
         // slot is located (tag+0x0C CString; the earlier +0x20-double assumption was
         // refuted) and the raw-HWND crash root cause is explained (CWnd* vs HWND misuse,
@@ -992,16 +1045,16 @@ public sealed class AutoShopInjectTools
               "discriminator) and the earlier raw-HWND fault is explained (CWnd* vs HWND misuse, not a UI-state gap), but the in-process session establishment is not reverse-engineered " +
               "(the injected process sends zero wire bytes), so the reported values are CALL-LEVEL evidence, never PLC data; a value of 0 may " +
               "mean either 'register is 0' or 'no response'.";
-        string message = success
-            ? $"monitor_read answered (in-process vendor read): target {endpoint} stored; status and element results below. " +
-              "The injected bridge filled the vendor element map inside the AutoShop process (SetAt/tagCtor5) and " +
-              "the read was accepted (rc=0). " + writeBackVerdict
+        string message = callSucceeded
+            ? $"monitor_read call answered (in-process vendor read), target {endpoint}; " + writeBackVerdict +
+              (success ? " All requested values were delivered." : " Read success is not claimed. Use explicit source=modbus for loopback protocol reads.")
             : "monitor_read did not complete: " + (setTarget.Succeeded ? statusReceipt : setTarget.Message);
         await LogAsync("monitor_read", success, message, session.Pid, session.ProjectDir).ConfigureAwait(false);
         return new AutoShopMonitorReadReport(
             success, success ? "Experimental" : "Unsupported", session.Pid, endpoint,
             setTarget.Stored, status.Succeeded, statusReceipt,
-            elements.Succeeded, elementReceipt, message, disclaimer, LogFile);
+            elements.Succeeded, elementReceipt, message, disclaimer, LogFile,
+            Source: "vendor", CallReceiptSucceeded: callSucceeded, Delivered: elements.Delivered ?? 0);
     }
 
     // ------------------------------------------------------------------ download / run-stop (G2 closed loop)
@@ -2151,44 +2204,54 @@ public sealed class AutoShopInjectTools
         return asciiSafe ? candidate : "project.hcp";
     }
 
-    private IReadOnlyList<AutoShopCompileArtifact> CollectArtifacts(string projectDir, Func<string, bool> isNewPredicate)
+    private IReadOnlyList<AutoShopCompileArtifact> CollectArtifacts(
+        string projectDir, Func<AutoShopCompileArtifact, bool> isNewPredicate)
     {
         var artifacts = new List<AutoShopCompileArtifact>();
         string compileDir = Path.Combine(projectDir, "Compile");
         foreach (string file in SafeGetFiles(compileDir, "*.compile").Concat(SafeGetFiles(projectDir, "*.foid")).Concat(SafeGetFiles(projectDir, "*.hcpp")))
         {
+            string relative = Path.GetRelativePath(projectDir, file);
+            AutoShopCompileArtifact artifact;
             try
             {
                 var info = new FileInfo(file);
-                bool isNew = isNewPredicate(file);
+                DateTimeOffset written = info.LastWriteTimeUtc;
+                byte[] bytes = File.ReadAllBytes(file);
+                string hash = Convert.ToHexString(SHA256.HashData(bytes));
+                info.Refresh();
+                if (written != info.LastWriteTimeUtc || bytes.LongLength != info.Length)
+                    throw new IOException("Artifact changed while being read; wait for a stable snapshot.");
+                string? head = null;
+                string? error = "not a .compile artifact; no decryption attempted";
                 if (file.EndsWith(".compile", StringComparison.OrdinalIgnoreCase))
                 {
-                    byte[] bytes = File.ReadAllBytes(file);
-                    byte[] plain = AutoShopProjectCrypt.DecryptBlob(bytes);
-                    var head = new StringBuilder();
-                    foreach (byte b in plain.Take(16))
+                    try
                     {
-                        head.Append(b.ToString("X2"));
+                        byte[] plain = AutoShopProjectCrypt.DecryptBlob(bytes);
+                        // This transform accepts arbitrary bytes; decoding alone cannot validate a product.
+                        // Only accept the observed SA archive prefix, not an invented full format parser.
+                        if (plain.Length < 2 || !plain.AsSpan(0, 2).SequenceEqual("SA"u8))
+                            throw new InvalidDataException("Empty or unsupported compile-product signature (observed AutoShop SA prefix required).");
+                        head = Convert.ToHexString(plain.AsSpan(0, Math.Min(16, plain.Length)));
+                        error = null;
                     }
-                    artifacts.Add(new AutoShopCompileArtifact(
-                        Path.GetFileName(file), info.Length, info.LastWriteTimeUtc, isNew,
-                        DecryptedOk: true, head.ToString(), null));
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException)
+                    {
+                        error = $"decryption failed: {ex.Message}";
+                    }
                 }
-                else
-                {
-                    artifacts.Add(new AutoShopCompileArtifact(
-                        Path.GetFileName(file), info.Length, info.LastWriteTimeUtc, isNew,
-                        DecryptedOk: false, null, "not a .compile artifact; no decryption attempted"));
-                }
+                artifact = new(Path.GetFileName(file), bytes.LongLength, written, false,
+                    error is null, head, error, hash, relative);
             }
-            catch (Exception ex) when (ex is IOException or System.Security.SecurityException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
             {
-                artifacts.Add(new AutoShopCompileArtifact(
-                    Path.GetFileName(file), 0, DateTimeOffset.MinValue, isNewPredicate(file),
-                    DecryptedOk: false, null, $"unreadable: {ex.Message}"));
+                artifact = new(Path.GetFileName(file), 0, DateTimeOffset.MinValue, false,
+                    false, null, $"unreadable: {ex.Message}", null, relative);
             }
+            artifacts.Add(artifact with { IsNew = isNewPredicate(artifact) });
         }
-        return artifacts.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return artifacts.OrderBy(a => a.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private AutoShopWindowSnapshot? ProbeWindows(int pid)
